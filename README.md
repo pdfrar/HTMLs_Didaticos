@@ -60,6 +60,11 @@ Repositório com materiais e programações pedagógicas em HTML didáticos e in
    - **Foco:** Hardware x software, processador, memória RAM, armazenamento (HD e SSD) e placa-mãe, comparação com uma cozinha (pedido, cozinheira, bancada, despensa e prato), medidas do bit ao terabyte e diferença entre RAM e armazenamento. Atividade em duplas ("Consultores de tecnologia"): escolher entre três celulares fictícios (Alfa, Beta e Gama) para três clientes e justificar pelo processador, RAM ou armazenamento. Entrega da folha.
    - **Recursos:** Mesmo visual de papel da aula de depuração (fundo #F3EFE6, títulos em Georgia, destaque roxo #6B3FA0), fotos do Wikimedia Commons com crédito, revelação passo a passo, cronômetro da atividade (`T`/`R`), notas do professor com gabarito (`N`) e barra ocultável (`B`). Interativos: cartões das peças que revelam a função e simulador "A bancada cheia" (abrir apps enche a RAM e fecha os mais antigos, salvar o jogo grava no armazenamento, desligar esvazia a RAM).
 
+3. **[grafos.html](file:///c:/Users/pedro/OneDrive/Área%20de%20Trabalho/Pedro/2026/Trabalho/Programações%20Pedagógicas/HTMLs%20Didáticos/7%20ano/grafos.html)**
+   - **Tema:** Grafos: pontos e ligações, primeira aula sobre o tema (BNCC Computação EF07CO04).
+   - **Foco:** Vértices e arestas a partir do caminho pela cidade, grafos em redes sociais, mapas, internet, linhas de ônibus e árvores genealógicas, e três propriedades: grau (soma dos graus = dobro das arestas), caminho e comprimento (menos arestas x menor tempo) e grafo conexo e ponte. Atividade individual ou em duplas: analisar um grafo de amizades (vértices, arestas, graus, menor caminho e pontes) e desenhar um grafo com lugares de Patos. Entrega da folha.
+   - **Recursos:** Mesmo visual de papel da aula de cultura digital (fundo #F3EFE6, títulos em Georgia), foto de Patos do Wikimedia Commons com crédito, revelação passo a passo, cronômetro da atividade (`T`/`R`), notas do professor com gabarito (`N`) e barra ocultável (`B`). Interativos sobre um bairro fictício: grafo montado em etapas, clique para ver o grau, menor caminho e caminho mais rápido com tempo a pé, e ruas interditáveis que mostram as pontes.
+
 ## 📁 8º Ano (`8 ano/`)
 
 1. **[paralelismo.html](file:///c:/Users/pedro/OneDrive/Área%20de%20Trabalho/Pedro/2026/Trabalho/Programações%20Pedagógicas/HTMLs%20Didáticos/8%20ano/paralelismo.html)**
@@ -76,6 +81,11 @@ Repositório com materiais e programações pedagógicas em HTML didáticos e in
    - **Tema:** Feito para não largar: design persuasivo e uso saudável da tecnologia (continuação do uso crítico das redes sociais).
    - **Foco:** Tela de bloqueio com notificações que parecem urgentes, palpite da turma sobre o tempo de tela, por que o app quer o seu tempo (tempo → anúncios → dinheiro), recompensa variável (caça-níquel e pombos de Skinner), rolagem infinita, oito truques de design (rolagem infinita, puxar para atualizar, autoplay, sequências, notificações, curtidas, conteúdo que some e prêmio diário) e recursos de "design do bem" que já existem. Atividade em grupos de 4 ("Detetives de design"): cada grupo investiga um app (TikTok, Instagram, YouTube, jogo online, WhatsApp ou Duolingo), aponta 3 truques, dá uma nota de 1 a 5 e propõe 1 redesign. Prática no celular (tempo de tela real x palpite) e bilhete de saída.
    - **Recursos:** Mesmo visual escuro de palco 1920x1080 da aula "Seus dados valem ouro" (amarelo #FFD23F e ciano #22D3EE), fotos do Wikimedia Commons embutidas com créditos, revelação passo a passo, cartas que viram, notas do professor com tempos de cada etapa (`N`), cronômetro da atividade (`T`/`R`) e barra ocultável (`B`). Interativos: termômetro de votos da turma, simulador de "puxar para atualizar" com prêmio aleatório e feed com rolagem infinita que mede posts vistos e centímetros rolados.
+
+4. **[termos_de_uso.html](file:///c:/Users/pedro/OneDrive/Área%20de%20Trabalho/Pedro/2026/Trabalho/Programações%20Pedagógicas/HTMLs%20Didáticos/8%20ano/termos_de_uso.html)**
+   - **Tema:** "Li e concordo": o que dizem os termos de uso (BNCC Computação EF08CO09).
+   - **Foco:** Termos de uso como contrato, a pesquisa do NameDrop (Obar e Oeldorf-Hirsch), tempo de leitura dos termos, estrutura comum dos termos e leitura de trechos reais do TikTok e do WhatsApp (idade mínima, licença sobre o conteúdo, agenda de contatos e alterações), com CDC, Marco Civil, LGPD e ECA Digital. Atividade em grupos ("Traduzir uma cláusula"): seis trechos reais do TikTok e do YouTube para reescrever em linguagem simples e avaliar. Entrega da folha do grupo.
+   - **Recursos:** Mesmo visual de papel da aula de cultura digital (fundo #F3EFE6, títulos em Georgia), foto do Wikimedia Commons com crédito, revelação passo a passo, cronômetro da atividade (`T`/`R`), notas do professor com pontos esperados (`N`) e barra ocultável (`B`). Interativos: cadastro no aplicativo fictício "Rolê Patos" com cláusulas escondidas reveladas após o aceite, calculadora do tempo de leitura dos termos, glossário clicável da cláusula de licença e seletor de trechos da atividade.
 
 ## 📁 3ª Série do Ensino Médio (`3 série/`)
 
@@ -141,3 +151,13 @@ Curso introdutório de um mês (8 encontros, 24 h) para uma turma que já progra
    - **Tema:** Dos blocos ao código: primeiros comandos em Python (encontro de 2 h).
    - **Foco:** Correspondência entre blocos do EV3 Classroom e comandos Python, o encaixe dos blocos como indentação, OnlineGDB, `print()`, erros comuns (incluindo `IndentationError`), variáveis, `input()`, conversão com `int()`/`float()` e operadores. Exercícios ligados ao robô (ficha do robô, distância percorrida pela roda) e desafio de calcular as voltas do motor para uma distância. Entrega pelo ClassApp (print do código e do console).
    - **Recursos:** Palco 1920x1080 com auto-escala, visual azul-marinho e creme com destaque amarelo (Space Grotesk, Inter e JetBrains Mono), blocos de código e console lado a lado, notas do professor (`N`), barra ocultável (`B`, começa escondida), tela cheia (`F`), navegação por teclado, clique e toque, e impressão com um slide por página.
+
+2. **[encontro_02.html](file:///c:/Users/pedro/OneDrive/Área%20de%20Trabalho/Pedro/2026/Trabalho/Programações%20Pedagógicas/HTMLs%20Didáticos/Curso%20de%20Python%20-%20Steel%20Saints/encontro_02.html)**
+   - **Tema:** Decisões e repetições (encontro de 4 h).
+   - **Foco:** Operadores de comparação, `if`/`elif`/`else`, `and`/`or`/`not`, `for` com `range()`, acumulador, `while`, `while True` com `break` (o laço do robô) e erros comuns. Duas práticas e desafio "Robô em patrulha" com contadores. Entrega pelo ClassApp.
+   - **Recursos:** Mesmo visual do encontro 1, com blocos do EV3 Classroom desenhados ao lado do código equivalente e slide de intervalo.
+
+3. **[encontro_03.html](file:///c:/Users/pedro/OneDrive/Área%20de%20Trabalho/Pedro/2026/Trabalho/Programações%20Pedagógicas/HTMLs%20Didáticos/Curso%20de%20Python%20-%20Steel%20Saints/encontro_03.html)**
+   - **Tema:** Listas e módulos (encontro de 2 h).
+   - **Foco:** Criar listas, índices, alterar/`append()`/`pop()`, `len`/`sum`/`max`/`min`/`sorted`/`index`/`in`, `for` sobre a lista, lista montada com `append()` e rota do robô como lista de textos; `import`, `random` (`randint`, `choice`) e `time.sleep()`, com a ponte para os imports do ev3dev. Programa de sensor simulado, prática e desafio "Varredura do sensor". Entrega pelo ClassApp.
+   - **Recursos:** Mesmo visual dos encontros anteriores, com a lista desenhada em caixas numeradas pelos índices.
