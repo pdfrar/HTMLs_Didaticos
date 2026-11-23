@@ -161,3 +161,8 @@ Curso introdutório de um mês (8 encontros, 24 h) para uma turma que já progra
    - **Tema:** Listas e módulos (encontro de 2 h).
    - **Foco:** Criar listas, índices, alterar/`append()`/`pop()`, `len`/`sum`/`max`/`min`/`sorted`/`index`/`in`, `for` sobre a lista, lista montada com `append()` e rota do robô como lista de textos; `import`, `random` (`randint`, `choice`) e `time.sleep()`, com a ponte para os imports do ev3dev. Programa de sensor simulado, prática e desafio "Varredura do sensor". Entrega pelo ClassApp.
    - **Recursos:** Mesmo visual dos encontros anteriores, com a lista desenhada em caixas numeradas pelos índices.
+
+4. **[encontro_04.html](file:///c:/Users/pedro/OneDrive/Área%20de%20Trabalho/Pedro/2026/Trabalho/Programações%20Pedagógicas/HTMLs%20Didáticos/Curso%20de%20Python%20-%20Steel%20Saints/encontro_04.html)**
+   - **Tema:** Simulador de pista (encontro de 4 h).
+   - **Foco:** Fatias de lista (`[início:fim]`, média das últimas leituras), textos como sequência, `lower`/`upper`/`strip`/`replace`/`split`, tratar respostas do usuário e f-string. Prática com fatias e textos e projeto guiado em quatro etapas (montar a pista sorteada, percorrer com as regras de obstáculo e cor do chão, relatório, modo digitado). Desafio "Sua versão do simulador" com melhorias à escolha. Entrega pelo ClassApp.
+   - **Recursos:** Mesmo visual dos encontros anteriores, com o texto desenhado em caixas pelos índices, tabela de regras da pista e slide de intervalo.

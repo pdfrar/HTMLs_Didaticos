@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python – Encontro 4</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root {
+    --escuro: #16202E;
+    --claro: #F6F4EE;
+    --azul: #3A6EA5;
+    --amarelo: #F2C14E;
+    --texto-suave: #4A5568;
+    --cinza: #6B7280;
+    --cartao: #FDFCF8;
+    --borda: #E2DED3;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #0B1119;
+    overflow: hidden;
+    font-family: Inter, Arial, sans-serif;
+  }
+  #palco {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center center;
+  }
+  section {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s ease, visibility .35s;
+    overflow: hidden;
+  }
+  section.ativo { opacity: 1; visibility: visible; }
+  section h1, section h2, section h3, section p, section ol, section ul { margin: 0; }
+  section ol { padding-left: 1.3em; }
+  section ol li { padding-left: .3em; margin-bottom: 12px; }
+  section ol li::marker { color: var(--azul); font-weight: 600; }
+  section aside { display: none; }
+
+  /* Tabelas */
+  section table { width: 100%; border-collapse: collapse; }
+  section th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--azul);
+    padding: 16px 24px 16px 0;
+    border-bottom: 3px solid var(--azul);
+  }
+  section td {
+    padding: 18px 24px 18px 0;
+    border-bottom: 1px solid #D9D4C7;
+  }
+  .mono, pre, code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+  /* Barra de controle */
+  #barra {
+    position: fixed;
+    right: 16px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 14px Inter, Arial, sans-serif;
+    color: #8FA3B8;
+    z-index: 10;
+  }
+  body.nav-off #barra, body.nav-off #progresso { display: none; }
+  #nav-toggle {
+    position: fixed;
+    right: 16px;
+    bottom: 56px;
+    z-index: 20;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    border: 1px solid #2E3C50;
+    border-radius: 6px;
+    background: #1F2A3A;
+    color: #DCE6F0;
+    font-size: 16px;
+    opacity: .4;
+    transition: opacity .2s;
+  }
+  #nav-toggle:hover, #nav-toggle:focus-visible { opacity: 1; }
+  body.nav-off #nav-toggle { bottom: 12px; opacity: .15; }
+  body.nav-off #nav-toggle:hover { opacity: 1; }
+  #barra button {
+    background: #1F2A3A;
+    color: #DCE6F0;
+    border: 1px solid #2E3C50;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font: inherit;
+    cursor: pointer;
+  }
+  #progresso {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    height: 4px;
+    background: var(--amarelo);
+    transition: width .3s ease;
+    z-index: 10;
+  }
+  #notas {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 56px;
+    max-width: 900px;
+    margin: 0 auto;
+    background: rgba(22, 32, 46, .96);
+    color: #F6F4EE;
+    border: 1px solid #2E3C50;
+    border-radius: 12px;
+    padding: 18px 22px;
+    font: 18px/1.5 Inter, Arial, sans-serif;
+    display: none;
+    z-index: 11;
+  }
+  #notas.visivel { display: block; }
+  #notas strong {
+    display: block;
+    color: var(--amarelo);
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  /* Classes do curso (mesmo visual dos encontros anteriores) */
+  .c { background: #F6F4EE; color: #16202E; padding: 128px 128px 160px; display: flex; flex-direction: column; gap: 48px; }
+  .e { background: #16202E; color: #F6F4EE; padding: 128px; display: flex; flex-direction: column; gap: 56px; }
+  .cab { display: flex; flex-direction: column; gap: 16px; }
+  .k { font-size: 24px; font-weight: 600; color: #3A6EA5; letter-spacing: 2px; text-transform: uppercase; }
+  .e .k, .k.am { color: #F2C14E; }
+  section h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 700; line-height: 1.1; }
+  section h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 700; }
+  .linha { display: flex; gap: 32px; }
+  .cod, .con { display: flex; flex-direction: column; gap: 16px; border-radius: 16px; padding: 40px 48px; }
+  .cod { flex: 3; background: #16202E; }
+  .con { flex: 2; background: #E7E3D8; }
+  .cod .k { color: #8FA3B8; }
+  .con .k { color: #4A5568; }
+  .cod pre, .con pre { margin: 0; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 30px; line-height: 1.6; }
+  .cod pre { color: #F6F4EE; }
+  .con pre { color: #16202E; }
+  .m pre { font-size: 27px; line-height: 1.55; }
+  .s { color: #F2C14E; }
+  .cm { color: #8FA3B8; }
+  .t { font-size: 32px; color: #4A5568; line-height: 1.5; }
+  .t b, .t .mono { color: #16202E; }
+  .card { flex: 1; display: flex; flex-direction: column; gap: 16px; background: #FDFCF8; border: 1px solid #E2DED3; border-radius: 16px; padding: 40px; }
+  .card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 44px; font-weight: 700; color: #3A6EA5; }
+  .card p { font-size: 28px; color: #4A5568; line-height: 1.4; }
+  .card p.mono { color: #3A6EA5; }
+  .bloco { flex: 2; display: flex; flex-direction: column; align-self: center; }
+  .bloco .topo { background: #FFAB19; border-radius: 12px 12px 0 0; padding: 20px 28px; }
+  .bloco .meio { background: #FFAB19; padding: 14px 28px; width: 45%; }
+  .bloco .corpo { display: flex; }
+  .bloco .corpo > i { width: 40px; background: #FFAB19; }
+  .bloco .corpo > div { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 0 10px 6px; }
+  .bloco .acao { background: #4C97FF; border-radius: 10px; padding: 18px 28px; color: #FFFFFF; }
+  .bloco .base { height: 36px; background: #FFAB19; border-radius: 0 0 12px 12px; width: 60%; }
+  .bloco p { font-size: 30px; font-weight: 600; color: #16202E; }
+  .bloco .acao p { color: #FFFFFF; }
+  .lista { display: flex; }
+  .lista .item { width: 240px; display: flex; flex-direction: column; border: 3px solid #16202E; margin-left: -3px; }
+  .lista .item:first-child { margin-left: 0; }
+  .lista .v { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 56px; text-align: center; padding: 24px 0; background: #FDFCF8; }
+  .lista .i { font-size: 24px; font-weight: 600; text-align: center; padding: 10px 0; color: #F6F4EE; background: #3A6EA5; }
+  @media print {
+    html, body { overflow: visible; background: none; }
+    #barra, #progresso, #notas { display: none !important; }
+    #palco { position: static; transform: none !important; }
+    section { position: relative; opacity: 1; visibility: visible; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<div id="palco">
+
+
+<!-- 1. Capa -->
+<section style="background:#16202E;color:#F6F4EE;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<p style="font-size:32px;font-weight:600;color:#F2C14E;letter-spacing:2px;text-transform:uppercase">Curso de Python · Steel Saints · Encontro 4</p>
+<h1 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:120px;font-weight:700;line-height:1.05">Simulador de pista</h1>
+<p style="font-size:44px;color:#BFD0E0;width:1300px;line-height:1.3">Fatias de lista, textos e um programa completo de robô simulado</p>
+<p class="mono" style="position:absolute;right:128px;top:128px;width:700px;text-align:right;font-size:32px;color:#F2C14E">pista[:3]</p>
+<p style="position:absolute;left:128px;bottom:96px;width:900px;font-size:24px;color:#8FA3B8">Encontro longo · 13h às 17h</p>
+<aside>Quarto encontro, de quatro horas, que fecha a segunda semana. Sugestão de tempos: 13h revisão; 13h10 fatias de lista; 13h35 textos; 14h05 Prática 1; 14h45 intervalo; 15h projeto guiado em etapas; 16h versão própria do simulador; 16h45 entrega pelo ClassApp.</aside>
+</section>
+
+<!-- 2. Revisão -->
+<section class="c">
+<div class="cab"><p class="k">Revisão</p><h2>O que este programa mostra?</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>leituras = [<span class="s">42</span>, <span class="s">17</span>, <span class="s">88</span>, <span class="s">9</span>, <span class="s">63</span>]
+print(leituras[<span class="s">0</span>], leituras[<span class="s">-1</span>])
+maior = max(leituras)
+print(maior, leituras.index(maior))
+print(len(leituras))</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>42 63
+88 2
+5</pre></div>
+</div>
+<p class="t">Até agora, cada comando pegou <b>um</b> item da lista ou a lista inteira. Hoje vamos pegar um <b>pedaço</b> dela, trabalhar com textos e juntar tudo em um simulador de pista.</p>
+<p class="rodape"></p>
+<aside>Pedir que a turma preveja o console antes de mostrá-lo. Retomar o desafio "Varredura do sensor": como foi encontrada a direção mais livre (index do max, somando 1 para contar a partir da leitura 1). Conferir se todos estão com o OnlineGDB aberto em Python 3.</aside>
+</section>
+
+<!-- 3. Fatias -->
+<section class="c" style="gap:40px">
+<div class="cab"><p class="k">Fatias de lista</p><h2>Pegar um pedaço da lista</h2></div>
+<div class="lista">
+<div class="item"><p class="v">42</p><p class="i">índice 0</p></div>
+<div class="item"><p class="v">17</p><p class="i">índice 1</p></div>
+<div class="item"><p class="v">88</p><p class="i">índice 2</p></div>
+<div class="item"><p class="v">9</p><p class="i">índice 3</p></div>
+<div class="item"><p class="v">63</p><p class="i">índice 4</p></div>
+<div class="item"><p class="v">30</p><p class="i">índice 5</p></div>
+</div>
+<div class="cod m"><p class="k">Código</p>
+<pre style="font-size:26px;line-height:1.5">leituras = [<span class="s">42</span>, <span class="s">17</span>, <span class="s">88</span>, <span class="s">9</span>, <span class="s">63</span>, <span class="s">30</span>]
+print(leituras[<span class="s">0</span>:<span class="s">3</span>])    <span class="cm"># [42, 17, 88]</span>
+print(leituras[<span class="s">2</span>:<span class="s">5</span>])    <span class="cm"># [88, 9, 63]</span>
+print(leituras[:<span class="s">2</span>])     <span class="cm"># [42, 17], do início até o índice 2</span>
+print(leituras[<span class="s">3</span>:])     <span class="cm"># [9, 63, 30], do índice 3 até o fim</span>
+print(leituras[<span class="s">-3</span>:])    <span class="cm"># [9, 63, 30], os três últimos</span></pre></div>
+<p class="t">Na fatia <span class="mono"><b>[início:fim]</b></span>, o índice do início entra e o do fim <b>não entra</b>, como no <b>range()</b>.</p>
+<p class="rodape"></p>
+<aside>Pedir que a turma digite e teste cada linha. Perguntar qual fatia pega o item do meio, 88 e 9: leituras[2:4]. Ao contrário do índice isolado, a fatia não dá IndexError: leituras[4:20] devolve apenas [63, 30]. A fatia cria uma nova lista; a original não muda.</aside>
+</section>
+
+<!-- 4. Fatias em uso -->
+<section class="c">
+<div class="cab"><p class="k">Fatias de lista</p><h2>As últimas leituras contam mais</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>leituras = [<span class="s">42</span>, <span class="s">38</span>, <span class="s">35</span>, <span class="s">24</span>, <span class="s">15</span>, <span class="s">12</span>]
+ultimas = leituras[<span class="s">-3</span>:]
+print(<span class="s">"Últimas:"</span>, ultimas)
+media = sum(ultimas) / len(ultimas)
+print(<span class="s">"Média recente:"</span>, media)
+if media &lt; <span class="s">20</span>:
+    print(<span class="s">"Aproximando de um obstáculo"</span>)</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>Últimas: [24, 15, 12]
+Média recente: 17.0
+Aproximando de um obstáculo</pre></div>
+</div>
+<p class="t">Uma leitura isolada pode vir errada por causa de um reflexo no sensor. A média das <b>últimas três</b> é mais confiável e mostra para onde o robô está indo.</p>
+<p class="rodape"></p>
+<aside>Sensores ultrassônicos reais às vezes devolvem um valor estranho isolado, por exemplo quando o som bate em uma superfície inclinada. Tirar a média de uma janela de leituras recentes é uma técnica comum em robótica. Perguntar o que muda se a fatia for leituras[-2:]: a média passa a ser 13.5.</aside>
+</section>
+
+<!-- 5. Textos com índices -->
+<section class="c" style="gap:40px">
+<div class="cab"><p class="k">Textos</p><h2>Um texto também é uma sequência</h2></div>
+<div class="lista">
+<div class="item"><p class="v">v</p><p class="i">índice 0</p></div>
+<div class="item"><p class="v">e</p><p class="i">índice 1</p></div>
+<div class="item"><p class="v">r</p><p class="i">índice 2</p></div>
+<div class="item"><p class="v">d</p><p class="i">índice 3</p></div>
+<div class="item"><p class="v">e</p><p class="i">índice 4</p></div>
+</div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>cor = <span class="s">"verde"</span>
+print(len(cor))
+print(cor[<span class="s">0</span>], cor[<span class="s">-1</span>])
+print(cor[<span class="s">0</span>:<span class="s">3</span>])</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>5
+v e
+ver</pre></div>
+</div>
+<p class="rodape"></p>
+<aside>Cada letra ocupa uma posição, como os itens de uma lista. O len(), os índices e as fatias funcionam do mesmo jeito. A diferença: não é possível trocar uma letra com cor[0] = "V"; o Python responde com TypeError. Para mudar um texto, cria-se um texto novo, como no próximo slide.</aside>
+</section>
+
+<!-- 6. Métodos de texto -->
+<section class="c" style="gap:36px">
+<div class="cab"><p class="k">Textos</p><h2>Comandos para tratar textos</h2></div>
+<table style="font-size:28px">
+<tr><th style="width:50%;padding:12px 24px 12px 0">Comando</th><th style="width:28%;padding:12px 24px 12px 0">Resultado</th><th style="width:22%;padding:12px 24px 12px 0">O que faz</th></tr>
+<tr><td class="mono" style="padding:12px 24px 12px 0">"Verde".lower()</td><td class="mono" style="padding:12px 24px 12px 0">"verde"</td><td style="padding:12px 24px 12px 0">tudo em minúsculas</td></tr>
+<tr><td class="mono" style="padding:12px 24px 12px 0">"Verde".upper()</td><td class="mono" style="padding:12px 24px 12px 0">"VERDE"</td><td style="padding:12px 24px 12px 0">tudo em maiúsculas</td></tr>
+<tr><td class="mono" style="padding:12px 24px 12px 0">"&nbsp;&nbsp;verde&nbsp;&nbsp;".strip()</td><td class="mono" style="padding:12px 24px 12px 0">"verde"</td><td style="padding:12px 24px 12px 0">tira espaços das pontas</td></tr>
+<tr><td class="mono" style="padding:12px 24px 12px 0">"girar à direita".replace("direita", "esquerda")</td><td class="mono" style="padding:12px 24px 12px 0">"girar à esquerda"</td><td style="padding:12px 24px 12px 0">troca um trecho</td></tr>
+<tr><td class="mono" style="padding:12px 24px 12px 0">"frente direita".split()</td><td class="mono" style="padding:12px 24px 12px 0">["frente", "direita"]</td><td style="padding:12px 24px 12px 0">separa em uma lista</td></tr>
+</table>
+<p class="t">Esses comandos <b>criam um texto novo</b>. Para guardar o resultado, é preciso atribuí-lo a uma variável: <span class="mono" style="white-space:nowrap"><b>cor = cor.lower()</b></span>.</p>
+<p class="rodape"></p>
+<aside>Testar cada linha dentro de um print(). Mostrar o erro comum: escrever cor.lower() sozinho em uma linha e depois print(cor), que continua com a letra maiúscula, porque o resultado não foi guardado. O split() sem nada entre os parênteses separa pelos espaços; split(",") separaria pelas vírgulas.</aside>
+</section>
+
+<!-- 7. Respostas do usuário -->
+<section class="c">
+<div class="cab"><p class="k">Textos</p><h2>Aceitar o que o usuário digitar</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>cor = input(<span class="s">"Cor do chão: "</span>)
+cor = cor.strip().lower()
+if cor == <span class="s">"preto"</span>:
+    print(<span class="s">"Seguir a linha"</span>)
+else:
+    print(<span class="s">"Procurar a linha"</span>)</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>Cor do chão:  PRETO
+Seguir a linha</pre></div>
+</div>
+<p class="t">Para o Python, <span class="mono"><b>"Preto"</b></span>, <span class="mono"><b>"PRETO"</b></span> e <span class="mono"><b>"preto "</b></span> são textos diferentes de <span class="mono"><b>"preto"</b></span>. Com <b>strip()</b> e <b>lower()</b>, todas essas respostas viram a mesma. Os dois comandos podem ser escritos em sequência.</p>
+<p class="rodape"></p>
+<aside>Executar primeiro sem a segunda linha e digitar "Preto": aparece "Procurar a linha", porque a comparação é exata. Depois acrescentar a linha 2 e repetir. Retoma o exercício 3 da Prática do encontro 2, em que a resposta em maiúsculas precisava de or.</aside>
+</section>
+
+<!-- 8. split -->
+<section class="c">
+<div class="cab"><p class="k">Textos</p><h2>split: a rota inteira em uma linha</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>texto = input(<span class="s">"Rota: "</span>)
+rota = texto.lower().split()
+print(rota)
+print(<span class="s">"Comandos:"</span>, len(rota))
+for comando in rota:
+    print(<span class="s">"Executar"</span>, comando)</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>Rota: Frente direita FRENTE
+['frente', 'direita', 'frente']
+Comandos: 3
+Executar frente
+Executar direita
+Executar frente</pre></div>
+</div>
+<p class="t">No encontro 3, a rota precisava de um <b>input()</b> para cada comando. Com <b>split()</b>, o usuário digita tudo de uma vez e o programa recebe uma lista pronta.</p>
+<p class="rodape"></p>
+<aside>Comparar com o exercício 3 da Prática do encontro 3 (lista vazia, for e append). O console mostra a lista com aspas simples; para o Python, aspas simples e duplas são equivalentes. Pedir que acrescentem rota.count("frente") ao final.</aside>
+</section>
+
+<!-- 9. f-string -->
+<section class="c">
+<div class="cab"><p class="k">Textos</p><h2>Montar mensagens com f-string</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>d = <span class="s">34</span>
+cor = <span class="s">"verde"</span>
+print(<span class="s">"Sensor:"</span>, d, <span class="s">"cm | chão"</span>, cor)
+print(<span class="s">f"Sensor: {d} cm | chão {cor}"</span>)</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>Sensor: 34 cm | chão verde
+Sensor: 34 cm | chão verde</pre></div>
+</div>
+<p class="t">Com a letra <b>f</b> antes das aspas, o que estiver entre <b>chaves</b> é trocado pelo valor da variável. A mensagem fica escrita em um só texto, sem vírgulas separando as partes.</p>
+<p class="rodape"></p>
+<aside>As duas linhas dão o mesmo resultado; a f-string é a forma mais usada em programas Python atuais, inclusive nos exemplos de ev3dev. Mostrar o erro de esquecer o f: o console imprime as chaves e os nomes, {d} e {cor}, sem trocar pelos valores. Quem quiser pode testar f"{17.333:.1f}", que mostra 17.3.</aside>
+</section>
+
+<!-- 10. Prática 1 -->
+<section class="c">
+<div class="cab"><p class="k">Prática 1</p><h2>Exercícios com fatias e textos</h2></div>
+<div class="linha">
+<div class="card"><p class="num">1</p><h3>Janela de leituras</h3><p>Crie a lista <span class="mono">[50, 47, 41, 36, 30, 24, 18, 15]</span>. Mostre as 3 primeiras leituras, as 3 últimas e a média das 3 últimas.</p></div>
+<div class="card"><p class="num">2</p><h3>Comando aceito</h3><p>Peça um comando. Se for “frente”, mostre “Andar”; se for “parar”, mostre “Parar”; senão, “Comando desconhecido”. O programa deve aceitar “Frente” e “ PARAR ”.</p></div>
+<div class="card"><p class="num">3</p><h3>Rota em uma linha</h3><p>Leia a rota em um só input. Mostre quantos comandos ela tem, o primeiro e o último comando e quantas vezes aparece “direita”.</p></div>
+</div>
+<p class="rodape"></p>
+<aside>Cerca de 40 minutos. Exercício 1: leituras[:3] dá [50, 47, 41]; leituras[-3:] dá [24, 18, 15]; média 19.0. Exercício 2: comando = input().strip().lower() e depois if, elif e else. Exercício 3: rota = input().lower().split(); len(rota), rota[0], rota[-1] e rota.count("direita"). Quem terminar antes pode usar f-string nas mensagens. Lembrar de copiar o código para um documento.</aside>
+</section>
+
+<!-- 11. Intervalo -->
+<section style="background:#3A6EA5;color:#F6F4EE;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<h2 style="font-size:120px">Intervalo</h2>
+<p style="font-size:44px;color:#DCE6F0">Retorno às 15h, com o projeto do simulador de pista.</p>
+<aside>Antes de sair, pedir que todos copiem os três exercícios para um documento, porque o OnlineGDB sem login não guarda o código.</aside>
+</section>
+
+<!-- 12. Projeto -->
+<section class="c">
+<div class="cab"><p class="k">Projeto</p><h2>O simulador de pista</h2></div>
+<p class="t">O robô percorre uma pista dividida em <b>8 trechos</b>. Em cada trecho, o sensor de cor lê o chão e o sensor ultrassônico mede a distância até o próximo objeto. O programa decide o que fazer e, no fim, apresenta um relatório do percurso.</p>
+<div class="linha">
+<div class="card"><p class="num">1</p><h3>Montar a pista</h3><p>Sortear a cor de cada trecho e guardar em uma lista</p></div>
+<div class="card"><p class="num">2</p><h3>Percorrer</h3><p>Ler a distância e decidir a ação em cada trecho</p></div>
+<div class="card"><p class="num">3</p><h3>Relatório</h3><p>Resumir o percurso com as listas guardadas</p></div>
+<div class="card"><p class="num">4</p><h3>Modo digitado</h3><p>Deixar o usuário escrever a própria pista</p></div>
+</div>
+<p class="rodape"></p>
+<aside>O projeto é montado em quatro etapas, cada uma executada e testada antes da seguinte. Escrever em um único arquivo e ir acrescentando o código de cada etapa abaixo da anterior. Dividir um problema grande em partes menores é o mesmo que a turma faz ao planejar uma missão do robô no EV3 Classroom.</aside>
+</section>
+
+<!-- 13. Regras -->
+<section class="c">
+<div class="cab"><p class="k">Projeto</p><h2>As regras da pista</h2></div>
+<table style="font-size:32px">
+<tr><th style="width:42%">O robô lê</th><th style="width:58%">O robô faz</th></tr>
+<tr><td>distância menor que 15 cm</td><td>desviar do obstáculo</td></tr>
+<tr><td>chão <span class="mono">"preto"</span></td><td>seguir a linha</td></tr>
+<tr><td>chão <span class="mono">"verde"</span></td><td>girar 90 graus (marca de curva)</td></tr>
+<tr><td>chão <span class="mono">"branco"</span></td><td>procurar a linha</td></tr>
+</table>
+<p class="t">A ordem importa: o obstáculo é verificado <b>primeiro</b>. Se houver algo à frente, o robô desvia, qualquer que seja a cor do chão.</p>
+<p class="rodape"></p>
+<aside>Perguntar por que o obstáculo vem antes: se a cor fosse testada primeiro, o robô seguiria a linha e bateria no objeto. Isso define a ordem do if e dos elif na etapa 2. Pedir que a turma escreva as regras no caderno antes de programar.</aside>
+</section>
+
+<!-- 14. Etapa 1 -->
+<section class="c" style="gap:36px">
+<div class="cab"><p class="k">Etapa 1</p><h2>Montar a pista</h2></div>
+<div class="cod m"><p class="k">Código</p>
+<pre style="font-size:24px;line-height:1.45">import random
+import time
+cores = [<span class="s">"preto"</span>, <span class="s">"preto"</span>, <span class="s">"branco"</span>, <span class="s">"verde"</span>]
+pista = []
+for i in range(<span class="s">8</span>):
+    pista.append(random.choice(cores))
+print(<span class="s">"Pista:"</span>, pista)</pre></div>
+<div class="con m"><p class="k">Uma execução</p>
+<pre style="font-size:24px;line-height:1.45">Pista: ['preto', 'branco', 'preto', 'verde', 'preto', 'preto', 'branco', 'preto']</pre></div>
+<p class="rodape"></p>
+<aside>"preto" aparece duas vezes na lista cores de propósito: assim ele tem o dobro de chance de ser sorteado e a pista fica parecida com uma pista real, com mais linha do que espaços em branco. Executar algumas vezes para ver pistas diferentes. Os imports ficam no início porque as próximas etapas também usam random e time.</aside>
+</section>
+
+<!-- 15. Etapa 2 -->
+<section class="c" style="gap:36px">
+<div class="cab"><p class="k">Etapa 2</p><h2>Percorrer a pista</h2></div>
+<div class="linha">
+<div class="cod m" style="flex:3"><p class="k">Código (continua)</p>
+<pre style="font-size:22px;line-height:1.45">distancias = []
+desvios = <span class="s">0</span>
+for trecho in pista:
+    d = random.randint(<span class="s">5</span>, <span class="s">100</span>)
+    distancias.append(d)
+    if d &lt; <span class="s">15</span>:
+        print(<span class="s">f"{trecho} | {d} cm: desviar"</span>)
+        desvios = desvios + <span class="s">1</span>
+    elif trecho == <span class="s">"preto"</span>:
+        print(<span class="s">f"{trecho} | {d} cm: seguir a linha"</span>)
+    elif trecho == <span class="s">"verde"</span>:
+        print(<span class="s">f"{trecho} | {d} cm: girar 90 graus"</span>)
+    else:
+        print(<span class="s">f"{trecho} | {d} cm: procurar a linha"</span>)
+    time.sleep(<span class="s">0.5</span>)</pre></div>
+<div class="con m" style="flex:2"><p class="k">Uma execução</p>
+<pre style="font-size:22px;line-height:1.45">preto | 72 cm: seguir a linha
+branco | 41 cm: procurar a linha
+preto | 12 cm: desviar
+verde | 66 cm: girar 90 graus
+preto | 80 cm: seguir a linha
+preto | 35 cm: seguir a linha
+branco | 9 cm: desviar
+preto | 54 cm: seguir a linha</pre></div>
+</div>
+<p class="rodape"></p>
+<aside>Digitar junto com a turma, logo abaixo da etapa 1. A estrutura é a mesma do sensor simulado do encontro 3, agora com um for sobre a lista pista e as regras do slide anterior na ordem combinada. A lista distancias guarda cada leitura para o relatório. Erros mais comuns: indentação do time.sleep (deve ficar dentro do for, fora do else) e desvios = 0 escrito dentro do for.</aside>
+</section>
+
+<!-- 16. Etapa 3 -->
+<section class="c" style="gap:36px">
+<div class="cab"><p class="k">Etapa 3</p><h2>O relatório do percurso</h2></div>
+<div class="linha">
+<div class="cod m" style="flex:1.15"><p class="k">Código (continua)</p>
+<pre style="font-size:22px;line-height:1.5">print(<span class="s">"Trechos:"</span>, len(pista))
+print(<span class="s">"Linha preta:"</span>, pista.count(<span class="s">"preto"</span>), <span class="s">"trechos"</span>)
+print(<span class="s">"Desvios:"</span>, desvios)
+print(<span class="s">"Menor distância:"</span>, min(distancias), <span class="s">"cm"</span>)
+print(<span class="s">"Primeiros trechos:"</span>, pista[:<span class="s">3</span>])
+print(<span class="s">"Últimas distâncias:"</span>, distancias[<span class="s">-3</span>:])</pre></div>
+<div class="con m" style="flex:1"><p class="k">Mesma execução</p>
+<pre style="font-size:22px;line-height:1.5">Trechos: 8
+Linha preta: 5 trechos
+Desvios: 2
+Menor distância: 9 cm
+Primeiros trechos: ['preto', 'branco', 'preto']
+Últimas distâncias: [35, 9, 54]</pre></div>
+</div>
+<p class="rodape"></p>
+<aside>Essas linhas ficam fora do for, sem indentação, para aparecer uma única vez no fim. Conferir com a turma os valores do console a partir da pista e das distâncias da etapa 2. Perguntar como mostrar a média das distâncias: sum(distancias) / len(distancias).</aside>
+</section>
+
+<!-- 17. Etapa 4 -->
+<section class="c">
+<div class="cab"><p class="k">Etapa 4</p><h2>Pista sorteada ou digitada</h2></div>
+<div class="linha">
+<div class="cod m" style="flex:3"><p class="k">Substitui a montagem da etapa 1</p>
+<pre style="font-size:24px;line-height:1.5">modo = input(<span class="s">"Pista sorteada ou digitada? "</span>)
+modo = modo.strip().lower()
+if modo == <span class="s">"digitada"</span>:
+    pista = input(<span class="s">"Trechos: "</span>).lower().split()
+else:
+    pista = []
+    for i in range(<span class="s">8</span>):
+        pista.append(random.choice(cores))
+print(<span class="s">"Pista:"</span>, pista)</pre></div>
+<div class="con m" style="flex:2"><p class="k">Uma execução</p>
+<pre style="font-size:20px;line-height:1.5">Pista sorteada ou digitada? Digitada
+Trechos: preto preto VERDE branco
+Pista: ['preto', 'preto', 'verde', 'branco']</pre></div>
+</div>
+<p class="t">Com a pista digitada, o percurso é sempre o mesmo, o que facilita testar se as regras estão certas.</p>
+<p class="rodape"></p>
+<aside>Este trecho entra no lugar do for da etapa 1, mantendo os imports e a lista cores. Perguntar o que acontece se o usuário digitar "Sorteada", "sim" ou qualquer outra coisa: cai no else e a pista é sorteada.</aside>
+</section>
+
+<!-- 18. Erros -->
+<section class="c">
+<div class="cab"><p class="k">Mão no código</p><h2>Erros comuns de hoje</h2></div>
+<table style="font-size:30px">
+<tr><th style="width:34%">Código com erro</th><th style="width:30%">O que acontece</th><th style="width:36%">Como corrigir</th></tr>
+<tr><td class="mono">cor.lower()</td><td>cor não muda</td><td>Guardar o resultado: <span class="mono" style="white-space:nowrap">cor = cor.lower()</span></td></tr>
+<tr><td class="mono">print(cor.lower)</td><td>mostra &lt;built-in method lower...&gt;</td><td>Colocar os parênteses: <span class="mono">lower()</span></td></tr>
+<tr><td class="mono">print("Sensor: {d}")</td><td>mostra as chaves e o nome</td><td>Colocar o <span class="mono">f</span> antes das aspas</td></tr>
+<tr><td class="mono">pista.count(preto)</td><td class="mono">NameError</td><td>Escrever o texto entre aspas</td></tr>
+<tr><td class="mono">leituras[3:1]</td><td class="mono">[]</td><td>O início da fatia vem antes do fim</td></tr>
+</table>
+<p class="rodape"></p>
+<aside>Com exceção do NameError, esses casos não geram mensagem de erro, por isso são mais difíceis de achar: o programa executa, mas o resultado sai diferente do esperado. Provocar cada um de propósito com a turma. A lição é conferir o console com atenção, e não apenas verificar se apareceu um erro em vermelho.</aside>
+</section>
+
+<!-- 19. Desafio -->
+<section class="e" style="gap:44px">
+<div class="cab"><p class="k">Desafio do dia</p><h2>Sua versão do simulador</h2></div>
+<p style="font-size:36px;line-height:1.4;width:1600px">Parta do simulador montado nas quatro etapas e acrescente <b>pelo menos duas</b> melhorias:</p>
+<ol style="font-size:32px;line-height:1.4;color:#DCE6F0;width:1600px">
+<li>Uma bateria que começa em 100% e perde 15% a cada trecho; com menos de 20%, o robô para.</li>
+<li>Uma nova cor, “vermelho”, que marca a chegada e encerra o percurso com <b>break</b>.</li>
+<li>No relatório, a porcentagem de trechos com linha preta.</li>
+<li>No relatório, as 3 menores distâncias, usando <b>sorted()</b> e uma fatia.</li>
+</ol>
+<div style="display:flex;flex-direction:column;gap:16px;background:#2A3648;border-radius:16px;padding:32px 48px">
+<p class="k">Entrega</p>
+<p style="font-size:30px;color:#DCE6F0;line-height:1.5">Tire um print da tela mostrando o código e o console e envie pelo <b>ClassApp</b> até o fim do encontro.</p>
+</div>
+<aside>Cerca de 45 minutos. Bateria: bateria = 100 antes do for; dentro dele, bateria = bateria - 15 e if bateria &lt; 20 com print e break. Vermelho: acrescentar "vermelho" à lista cores e um elif trecho == "vermelho" com break, colocado logo depois do teste de obstáculo. Porcentagem: pista.count("preto") / len(pista) * 100. Menores distâncias: sorted(distancias)[:3]. Pedir que enviem também os exercícios da Prática 1.</aside>
+</section>
+
+<!-- 20. Próximo encontro -->
+<section class="c">
+<div class="cab"><p class="k">Próximo encontro</p><h2>Funções</h2></div>
+<div class="linha">
+<div class="card"><h3>Criar comandos</h3><p class="mono">def desviar():</p></div>
+<div class="card"><h3>Parâmetros</h3><p class="mono">andar(20)</p></div>
+<div class="card"><h3>Retorno</h3><p class="mono">return media</p></div>
+</div>
+<p class="t">Na terceira semana, o simulador de hoje será reorganizado em funções: cada regra da pista ganha um nome próprio, como os blocos personalizados do EV3 Classroom.</p>
+<p class="rodape"></p>
+<aside>Encerrar retomando o dia: fatias de lista, índices e fatias em textos, lower, upper, strip, replace, split, f-string e o simulador em quatro etapas. Pedir que guardem o código do simulador, porque ele será usado no próximo encontro. Lembrar a turma de copiar o código antes de fechar o OnlineGDB.</aside>
+</section>
+
+</div>
+
+<div id="progresso"></div>
+<div id="notas"><strong>Notas do professor</strong><span id="texto-notas"></span></div>
+<div id="barra">
+  <button id="anterior" title="Slide anterior (←)">‹</button>
+  <span id="contador">1 / 20</span>
+  <button id="proximo" title="Próximo slide (→)">›</button>
+  <button id="botao-notas" title="Notas do professor (N)">Notas</button>
+  <button id="botao-tela" title="Tela cheia (F)">Tela cheia</button>
+</div>
+<button id="nav-toggle" type="button" title="Esconder/mostrar a barra (B)" aria-label="Esconder ou mostrar a barra de navegação">▴</button>
+
+<script>
+  const palco = document.getElementById('palco');
+  const slides = Array.from(document.querySelectorAll('#palco > section'));
+  const contador = document.getElementById('contador');
+  const progresso = document.getElementById('progresso');
+  const notas = document.getElementById('notas');
+  const textoNotas = document.getElementById('texto-notas');
+  let atual = 0;
+
+  // Rodapé padrão nos slides de conteúdo
+  document.querySelectorAll('p.rodape').forEach(p => {
+    p.textContent = 'Introdução à Programação em Python · Encontro 4';
+    p.style.cssText = 'position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#6B7280';
+  });
+
+  function ajustarEscala() {
+    const escala = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    palco.style.transform = 'translate(-50%, -50%) scale(' + escala + ')';
+  }
+
+  function mostrar(indice) {
+    atual = Math.max(0, Math.min(slides.length - 1, indice));
+    slides.forEach((s, i) => s.classList.toggle('ativo', i === atual));
+    contador.textContent = (atual + 1) + ' / ' + slides.length;
+    progresso.style.width = ((atual + 1) / slides.length * 100) + '%';
+    const aside = slides[atual].querySelector('aside');
+    textoNotas.textContent = aside ? aside.textContent : '';
+    history.replaceState(null, '', '#' + (atual + 1));
+  }
+
+  // Barra de navegação: começa escondida; B ou o botão ▴/▾ alterna
+  const navToggle = document.getElementById('nav-toggle');
+  const chaveNav = 'python-encontro04-nav-on';
+  function alternarBarra() {
+    const off = document.body.classList.toggle('nav-off');
+    navToggle.textContent = off ? '▴' : '▾';
+    try { localStorage.setItem(chaveNav, off ? '' : '1'); } catch (err) {}
+  }
+  document.body.classList.add('nav-off');
+  try { if (localStorage.getItem(chaveNav)) alternarBarra(); } catch (err) {}
+  navToggle.addEventListener('click', alternarBarra);
+
+  function telaCheia() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); mostrar(atual + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); mostrar(atual - 1); }
+    else if (e.key === 'Home') mostrar(0);
+    else if (e.key === 'End') mostrar(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') telaCheia();
+    else if (e.key === 'n' || e.key === 'N') notas.classList.toggle('visivel');
+    else if (e.key === 'b' || e.key === 'B') alternarBarra();
+  });
+
+  // Clique na metade direita avança, na esquerda volta
+  palco.addEventListener('click', e => {
+    mostrar(e.clientX > window.innerWidth / 2 ? atual + 1 : atual - 1);
+  });
+
+  // Deslizar o dedo em telas sensíveis ao toque
+  let inicioX = null;
+  document.addEventListener('touchstart', e => { inicioX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (inicioX === null) return;
+    const dx = e.changedTouches[0].clientX - inicioX;
+    if (Math.abs(dx) > 50) mostrar(dx < 0 ? atual + 1 : atual - 1);
+    inicioX = null;
+  });
+
+  document.getElementById('anterior').addEventListener('click', () => mostrar(atual - 1));
+  document.getElementById('proximo').addEventListener('click', () => mostrar(atual + 1));
+  document.getElementById('botao-notas').addEventListener('click', () => notas.classList.toggle('visivel'));
+  document.getElementById('botao-tela').addEventListener('click', telaCheia);
+  window.addEventListener('resize', ajustarEscala);
+
+  ajustarEscala();
+  const inicial = parseInt(location.hash.slice(1), 10);
+  mostrar(Number.isFinite(inicial) ? inicial - 1 : 0);
+</script>
+</body>
+</html>
