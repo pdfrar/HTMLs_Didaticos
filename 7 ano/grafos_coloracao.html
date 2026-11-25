@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Grafos: colorir sem conflito</title>
+<style>
+  :root {
+    --paper: #f3efe6;
+    --ink: #1c1b19;
+    --muted: #5f5a51;
+    --line: #d6cdbb;
+    --soft: #e9e2d3;
+    --accent: #2F6B4F;
+    --accent-light: #bfe0cd;
+    --stage-w: 1920px;
+    --stage-h: 1080px;
+    --nav-h: 96px;
+    --serif: Georgia, "Times New Roman", serif;
+    --sans: "Segoe UI", system-ui, -apple-system, Roboto, Arial, sans-serif;
+    --mono: Consolas, "Courier New", monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #222;
+    color: var(--ink);
+    font-family: var(--sans);
+  }
+
+  /* Palco fixo 1920x1080 escalado para caber na tela */
+  .viewport { position: fixed; inset: 0; background: #222; }
+
+  .stage {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: var(--stage-w);
+    height: var(--stage-h);
+    transform-origin: center center;
+    background: var(--paper);
+    overflow: hidden;
+  }
+
+  .slides { position: absolute; inset: 0 0 var(--nav-h) 0; }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.35s ease, visibility 0.35s;
+  }
+
+  .slide.active { opacity: 1; visibility: visible; }
+  .slide .note { display: none; }
+  .no-anim .slide { transition: none !important; }
+
+  .reveal-step { opacity: 0; transition: opacity 0.35s ease; }
+  .reveal-step.on { opacity: 1; }
+
+  h1, h2, h3 { font-family: var(--serif); font-weight: 700; line-height: 1.1; letter-spacing: -0.01em; }
+
+  /* Foto à esquerda, texto à direita */
+  .pic { width: 46%; height: 100%; position: relative; flex: none; }
+  .pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .photo-credit { position: absolute; right: 16px; bottom: 12px; font-size: 16px; color: rgba(255,255,255,0.88); text-shadow: 0 1px 3px rgba(0,0,0,0.75); }
+  .txt { flex: 1; padding: 70px 100px 40px 90px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+
+  .cover h1 { font-size: 100px; }
+
+  .topic { font-size: 26px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent); font-weight: 700; margin-bottom: 22px; }
+  h2 { font-size: 64px; margin-bottom: 36px; }
+  .lead { font-size: 36px; line-height: 1.45; max-width: 1500px; }
+  .lead + .lead { margin-top: 20px; }
+  .small { font-size: 28px; line-height: 1.45; color: var(--muted); }
+
+  .follow { list-style: none; }
+  .follow li { font-size: 34px; line-height: 1.35; padding: 16px 0 16px 40px; border-top: 2px solid var(--line); position: relative; }
+  .follow li::before { content: "?"; position: absolute; left: 0; top: 14px; font-family: var(--serif); font-weight: 700; font-size: 38px; color: var(--accent); }
+
+  .points { list-style: none; counter-reset: p; }
+  .points li { counter-increment: p; display: grid; grid-template-columns: 64px 1fr; font-size: 32px; line-height: 1.4; padding: 14px 0; border-top: 2px solid var(--line); }
+  .points li::before { content: counter(p); font-family: var(--serif); font-size: 40px; font-weight: 700; color: var(--accent); line-height: 1.05; }
+
+  .remember { margin-top: 30px; padding: 22px 30px; background: var(--ink); color: var(--paper); font-size: 30px; line-height: 1.4; }
+  .remember b { display: block; font-size: 20px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--accent-light); margin-bottom: 8px; }
+
+  /* Slides sem foto */
+  .no-pic .txt { padding: 70px 120px 40px; justify-content: flex-start; padding-top: 70px; }
+  .no-pic.center .txt { justify-content: center; padding-top: 40px; }
+
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 0 80px; align-items: start; }
+  .cols.wide-right { grid-template-columns: 0.8fr 1.2fr; }
+
+  /* Atividade */
+  .task-box { border: 3px solid var(--ink); padding: 30px 40px; background: #fffdf7; }
+  .task-box .points li { font-size: 27px; padding: 9px 0; }
+  .deliver { margin-top: 22px; font-size: 26px; line-height: 1.45; }
+  .deliver b { color: var(--accent); }
+
+  /* Tabela de exemplos */
+  .examples { width: 100%; border-collapse: collapse; font-size: 32px; }
+  .examples th { font-size: 20px; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); text-align: left; padding: 10px 16px; }
+  .examples td { padding: 18px 16px; border-top: 2px solid var(--line); vertical-align: top; }
+  .examples td:first-child { font-family: var(--serif); font-weight: 700; }
+
+  /* Botões */
+  .btn {
+    font: inherit;
+    font-size: 24px;
+    font-weight: 600;
+    padding: 10px 26px;
+    cursor: pointer;
+    border: 2px solid var(--ink);
+    background: transparent;
+    color: var(--ink);
+  }
+  .btn.primary, .btn.sel { background: var(--ink); color: var(--paper); }
+  .btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); }
+  .btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
+  .btn:disabled { opacity: 0.3; cursor: default; }
+  .btn-row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 10px; }
+
+  /* Grafos */
+  .gbox svg { width: 100%; height: auto; display: block; overflow: visible; }
+  .gcap { font-size: 22px; color: var(--muted); margin-top: 6px; }
+  .g-edge { stroke: var(--ink); stroke-width: 5; stroke-linecap: round; transition: stroke 0.2s, stroke-width 0.2s; }
+  .g-edge.hl { stroke: var(--accent); stroke-width: 10; }
+  .g-edge.bridge { stroke: #b3261e; stroke-width: 10; }
+  .g-edge.off { stroke: #a39a88; stroke-width: 4; stroke-dasharray: 2 14; }
+  .g-hit { stroke: transparent; stroke-width: 36; cursor: pointer; }
+  .g-node circle { fill: #fffdf7; stroke: var(--ink); stroke-width: 4; transition: fill 0.2s; }
+  .g-node.sel circle { fill: var(--accent-light); stroke: var(--accent); }
+  .g-node.hl circle { fill: var(--accent); stroke: var(--accent); }
+  .g-node.iso circle { fill: #f3dada; stroke: #b3261e; }
+  .g-node text { text-anchor: middle; paint-order: stroke; stroke: var(--paper); stroke-width: 8px; stroke-linejoin: round; }
+  .g-node .lbl { font: 600 25px var(--sans); fill: var(--ink); }
+  .g-node .num { font: 700 30px var(--serif); fill: var(--ink); stroke: none; dominant-baseline: central; }
+  .g-node.hl .num { fill: #fff; }
+  .g-click .g-node { cursor: pointer; }
+  .g-w rect { fill: var(--paper); stroke: var(--accent); stroke-width: 2; }
+  .g-w text { font: 700 22px var(--mono); fill: var(--accent); text-anchor: middle; dominant-baseline: central; }
+  .gstatus { font-size: 29px; line-height: 1.4; min-height: 84px; margin-top: 12px; }
+  .gstatus b { color: var(--accent); }
+
+  /* Painel de notas do professor */
+  .notes {
+    position: absolute; left: 0; right: 0; bottom: var(--nav-h); z-index: 5;
+    display: flex; gap: 28px; align-items: flex-start;
+    padding: 28px 120px 32px;
+    background: #fffdf7; border-top: 4px solid var(--accent);
+    box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.15);
+    opacity: 0; visibility: hidden; transition: opacity 0.2s, visibility 0.2s;
+    max-height: 70%; overflow: auto;
+  }
+  .notes.open { opacity: 1; visibility: visible; }
+  .notes .tag { flex: none; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--accent); padding-top: 6px; }
+  .notes p { font-size: 28px; line-height: 1.45; }
+
+  /* Barra de navegação */
+  .nav {
+    position: absolute; left: 0; right: 0; bottom: 0; z-index: 6;
+    height: var(--nav-h);
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 120px;
+    border-top: 2px solid var(--line);
+    background: var(--paper);
+  }
+  .progress { display: flex; align-items: center; gap: 26px; font-size: 26px; color: var(--muted); }
+  .progress-bar { width: 260px; height: 4px; background: var(--line); }
+  .progress-bar span { display: block; height: 100%; width: 0; background: var(--ink); transition: width 0.3s ease; }
+  .progress-count strong { color: var(--ink); }
+  .timer { font-family: var(--mono); font-size: 28px; color: var(--ink); min-width: 4.2em; cursor: pointer; }
+  .timer.running { color: var(--accent); font-weight: 700; }
+  .timer.done { color: #b3261e; font-weight: 700; }
+  .hint { font-size: 20px; color: var(--muted); }
+  .hint kbd { font: inherit; font-weight: 700; padding: 0 8px; border: 1px solid var(--muted); }
+  .buttons { display: flex; gap: 16px; }
+  .nav .btn { font-size: 26px; padding: 12px 30px; }
+
+  .stage.nav-off { --nav-h: 0px; }
+  .stage.nav-off .nav { display: none; }
+  .nav-toggle {
+    position: absolute; right: 16px; bottom: calc(var(--nav-h) + 12px); z-index: 20;
+    width: 44px; height: 44px; cursor: pointer;
+    border: 1px solid var(--line); background: var(--paper); color: var(--muted);
+    font-size: 20px; opacity: 0.4; transition: opacity 0.2s;
+  }
+  .nav-toggle:hover, .nav-toggle:focus-visible { opacity: 1; }
+
+  /* Aula 2: coloração */
+  .pic.art { background: var(--soft); display: flex; align-items: center; justify-content: center; padding: 60px; }
+  .pic.art svg { width: 100%; height: auto; }
+  .g-edge.conflict { stroke: #b3261e; stroke-width: 10; stroke-dasharray: 16 12; }
+  .g-node.c1 circle { fill: #f2c14e; stroke: #7a5a0c; }
+  .g-node.c2 circle { fill: #6f9be8; stroke: #23467f; }
+  .g-node.c3 circle { fill: #7cc493; stroke: #22603a; }
+  .g-node.c4 circle { fill: #c99be0; stroke: #5e2f78; }
+  .g-node.now circle { stroke: #b3261e; stroke-width: 7; }
+  .g-node .sig { font: 700 24px var(--sans); fill: var(--ink); stroke: none; dominant-baseline: central; text-anchor: middle; }
+  .g-el rect { fill: var(--paper); stroke: var(--muted); stroke-width: 2; }
+  .g-el text { font: 600 21px var(--sans); fill: var(--muted); text-anchor: middle; dominant-baseline: central; }
+
+  .legend { display: grid; grid-template-columns: auto auto; justify-content: start; gap: 12px 40px; font-size: 26px; margin-top: 26px; }
+  .legend span { display: inline-flex; align-items: center; gap: 8px; }
+  .legend i { width: 26px; height: 26px; border-radius: 50%; border: 3px solid var(--ink); display: inline-block; }
+  .legend .k1 { background: #f2c14e; } .legend .k2 { background: #6f9be8; } .legend .k3 { background: #7cc493; } .legend .k4 { background: #c99be0; }
+
+  .examples.compact { font-size: 26px; }
+  .examples.compact td { padding: 9px 14px; }
+  .examples.compact th { padding: 6px 14px; }
+
+  .minis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 30px; margin-top: 10px; }
+  .mini { border-top: 2px solid var(--line); padding-top: 14px; }
+  .mini h3 { font-size: 30px; margin-bottom: 4px; }
+  .mini svg { max-height: 220px; }
+  .mini .gstatus { font-size: 24px; min-height: 36px; margin-top: 4px; }
+  #g-map { max-height: 600px; }
+
+  .order { list-style: none; font-size: 27px; margin-top: 14px; }
+  .order li { padding: 8px 12px; border-top: 2px solid var(--line); display: flex; justify-content: space-between; }
+  .order li.done { color: var(--muted); }
+  .order li.now { background: var(--accent-light); font-weight: 700; }
+</style>
+</head>
+<body class="no-anim" data-timer="15" data-key="aula-7-grafos-2">
+<div class="viewport">
+  <div class="stage" id="stage">
+    <main class="slides">
+
+      <section class="slide cover" aria-label="Capa">
+        <div class="pic art">
+          <svg id="g-cover" role="img" aria-label="Grafo com os vértices pintados de três cores"></svg>
+        </div>
+        <div class="txt">
+          <p class="topic">Grafos · aula 2</p>
+          <h1>Colorir sem conflito</h1>
+        </div>
+        <aside class="note">Habilidade da BNCC Computação: EF07CO04 (explorar propriedades básicas de grafos). Continuação da aula "Grafos: pontos e ligações". Duração prevista: 40 a 45 minutos, com cerca de 15 minutos de atividade. Material: folha avulsa (a atividade é entregue) e, se possível, lápis de cor. Mostre a capa e pergunte por que pontos ligados nunca têm a mesma cor.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Retomada">
+        <div class="txt">
+          <p class="topic">Retomada</p>
+          <h2>O bairro da aula passada</h2>
+          <div class="cols wide-right">
+            <div>
+              <ol class="points">
+                <li class="reveal-step"><span>Quantos vértices e quantas arestas tem este grafo?</span></li>
+                <li class="reveal-step"><span>Qual é o grau da Praça?</span></li>
+                <li class="reveal-step"><span>Qual é o menor caminho da Escola até a Quadra?</span></li>
+                <li class="reveal-step"><span>Qual rua é uma ponte?</span></li>
+              </ol>
+            </div>
+            <div class="gbox">
+              <svg id="g-review" role="img" aria-label="Grafo do bairro fictício da aula anterior"></svg>
+            </div>
+          </div>
+        </div>
+        <aside class="note">Revisão rápida, de 3 a 5 minutos. Respostas: 1) 7 vértices e 9 arestas. 2) Grau 4. 3) Escola, Praça, Igreja, Quadra (3 arestas); passando pelo Mercado também são 3. 4) Quadra–Posto de saúde: se for interditada, o posto fica isolado. Hoje o grafo vai ajudar a resolver um tipo novo de problema: separar coisas que não podem acontecer juntas.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="O problema">
+        <div class="txt">
+          <p class="topic">Problema</p>
+          <h2>A Semana Cultural tem um problema</h2>
+          <div class="cols">
+            <div>
+              <p class="lead" style="font-size: 30px; margin-bottom: 14px;">A escola vai oferecer seis oficinas. Cada aluno se inscreveu em duas.</p>
+              <table class="examples compact">
+                <tr><th>Aluno</th><th>Oficinas</th></tr>
+                <tr><td>Luana</td><td>Robótica e Xadrez</td></tr>
+                <tr><td>Mateus</td><td>Robótica e Dança</td></tr>
+                <tr><td>Nina</td><td>Teatro e Dança</td></tr>
+                <tr><td>Otávio</td><td>Xadrez e Futsal</td></tr>
+                <tr><td>Rafa</td><td>Robótica e Futsal</td></tr>
+                <tr><td>Sofia</td><td>Teatro e Desenho</td></tr>
+                <tr><td>Téo</td><td>Dança e Desenho</td></tr>
+                <tr><td>Yasmin</td><td>Xadrez e Desenho</td></tr>
+              </table>
+            </div>
+            <div>
+              <ul class="follow">
+                <li class="reveal-step">Robótica e Dança podem acontecer no mesmo horário? Por quê?</li>
+                <li class="reveal-step">E Robótica e Teatro?</li>
+                <li class="reveal-step">Seis horários, um para cada oficina, resolvem o problema. Dá para usar menos?</li>
+              </ul>
+              <p class="remember reveal-step"><b>Objetivo</b>Usar o menor número de horários sem que nenhum aluno tenha duas oficinas ao mesmo tempo.</p>
+            </div>
+          </div>
+        </div>
+        <aside class="note">Os alunos e as oficinas são fictícios. Robótica e Dança não podem coincidir, porque Mateus faz as duas. Robótica e Teatro podem, porque ninguém faz as duas. Deixe a turma tentar a terceira pergunta por um ou dois minutos, só com a tabela: é difícil enxergar a resposta. Esse é o motivo para desenhar o grafo no próximo slide.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Do quadro ao grafo">
+        <div class="txt">
+          <p class="topic">Modelagem</p>
+          <h2>Da tabela ao grafo</h2>
+          <div class="cols wide-right">
+            <div>
+              <ol class="points">
+                <li class="reveal-step" data-order="1"><span><strong>Vértices</strong>: as oficinas.</span></li>
+                <li class="reveal-step" data-order="3"><span><strong>Arestas</strong>: ligam duas oficinas que têm um aluno em comum. O nome na aresta é o aluno.</span></li>
+              </ol>
+              <p class="remember reveal-step" data-order="5"><b>Para lembrar</b>Uma aresta aqui quer dizer conflito: as duas oficinas <strong>não</strong> podem acontecer no mesmo horário.</p>
+            </div>
+            <div class="gbox">
+              <svg id="g-model" role="img" aria-label="Grafo das oficinas: cada aresta mostra o aluno inscrito nas duas"></svg>
+            </div>
+          </div>
+        </div>
+        <aside class="note">Os vértices aparecem antes das arestas. Antes de revelar as arestas, peça à turma que diga, olhando a tabela do slide anterior, quais oficinas devem ser ligadas. São 6 vértices e 8 arestas, uma para cada aluno. Pergunte qual oficina tem o maior grau (Robótica, Xadrez, Dança e Desenho, todas com grau 3).</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Colorir o grafo">
+        <div class="txt">
+          <p class="topic">Coloração</p>
+          <h2>Cada cor é um horário</h2>
+          <div class="cols wide-right">
+            <div>
+              <ol class="points">
+                <li class="reveal-step"><span><strong>Colorir</strong> um grafo é dar uma cor a cada vértice.</span></li>
+                <li class="reveal-step"><span><strong>Regra</strong>: vértices ligados por uma aresta não podem ter a mesma cor.</span></li>
+                <li class="reveal-step"><span>O desafio é usar o <strong>menor número de cores</strong>.</span></li>
+              </ol>
+              <div class="legend reveal-step">
+                <span><i class="k1"></i>1º horário</span><span><i class="k2"></i>2º horário</span><span><i class="k3"></i>3º horário</span><span><i class="k4"></i>4º horário</span>
+              </div>
+            </div>
+            <div class="gbox">
+              <svg id="g-color" class="g-click" role="img" aria-label="Grafo das oficinas: clique em uma oficina para trocar a cor"></svg>
+              <div class="btn-row">
+                <button class="btn" type="button" id="color-one">Tudo no mesmo horário</button>
+                <button class="btn" type="button" id="color-sol">Mostrar uma solução</button>
+                <button class="btn" type="button" id="color-clear">Limpar</button>
+              </div>
+              <p class="gstatus" id="color-status">Clique em uma oficina para trocar a cor.</p>
+            </div>
+          </div>
+        </div>
+        <aside class="note">Chame voluntários para clicar: cada clique troca a cor (sem cor, 1, 2, 3, 4). Arestas vermelhas tracejadas mostram conflito: um aluno teria duas oficinas no mesmo horário. "Tudo no mesmo horário" mostra que um horário só gera 8 conflitos. Com 2 cores não dá: Robótica, Xadrez e Futsal estão todas ligadas entre si (um triângulo), então precisam de 3 horários diferentes. Com 3 cores dá. Solução: 1º horário Robótica e Desenho; 2º horário Xadrez e Dança; 3º horário Futsal e Teatro.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Menor número de cores">
+        <div class="txt">
+          <p class="topic">Investigação</p>
+          <h2>Quantas cores, no mínimo?</h2>
+          <div class="minis">
+            <div class="mini"><h3>Triângulo</h3><div class="gbox"><svg id="m-tri" class="g-click" role="img" aria-label="Triângulo"></svg></div><p class="gstatus" id="m-tri-st"></p></div>
+            <div class="mini"><h3>Quadrado</h3><div class="gbox"><svg id="m-sq" class="g-click" role="img" aria-label="Quadrado"></svg></div><p class="gstatus" id="m-sq-st"></p></div>
+            <div class="mini"><h3>Pentágono</h3><div class="gbox"><svg id="m-pen" class="g-click" role="img" aria-label="Pentágono"></svg></div><p class="gstatus" id="m-pen-st"></p></div>
+            <div class="mini"><h3>Todos ligados</h3><div class="gbox"><svg id="m-k4" class="g-click" role="img" aria-label="Quatro vértices todos ligados entre si"></svg></div><p class="gstatus" id="m-k4-st"></p></div>
+          </div>
+          <div class="btn-row" style="margin-top: 24px;">
+            <button class="btn" type="button" id="mini-sol">Mostrar o mínimo</button>
+            <button class="btn" type="button" id="mini-clear">Limpar</button>
+          </div>
+          <p class="remember reveal-step" style="margin-top: 22px;"><b>Para lembrar</b>Se vários vértices estão todos ligados entre si, cada um precisa de uma cor diferente. Um triângulo já exige 3 cores.</p>
+        </div>
+        <aside class="note">Peça palpites antes de clicar em cada grafo. Triângulo: 3 cores. Quadrado: 2 (cores alternadas nos cantos). Pentágono: 3, apesar de parecido com o quadrado: ao alternar duas cores numa volta com número ímpar de vértices, o primeiro e o último ficam com a mesma cor. Todos ligados: 4. Ligue com o slide anterior: o grafo das oficinas tem um triângulo, por isso não dá para usar menos de 3 horários.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Algoritmo guloso">
+        <div class="txt">
+          <p class="topic">Algoritmo</p>
+          <h2>Uma receita para o computador colorir</h2>
+          <div class="cols wide-right">
+            <div>
+              <ol class="points">
+                <li class="reveal-step"><span>Ordene os vértices do <strong>maior grau</strong> para o menor.</span></li>
+                <li class="reveal-step"><span>Pegue o próximo vértice da lista e dê a ele a <strong>primeira cor</strong> que nenhum vizinho já tem.</span></li>
+                <li class="reveal-step"><span>Repita até acabar a lista.</span></li>
+              </ol>
+              <ul class="order" id="greedy-order"></ul>
+            </div>
+            <div class="gbox">
+              <svg id="g-greedy" role="img" aria-label="Grafo das oficinas sendo colorido passo a passo"></svg>
+              <div class="btn-row">
+                <button class="btn primary" type="button" id="greedy-step">Próximo passo</button>
+                <button class="btn" type="button" id="greedy-reset">Recomeçar</button>
+              </div>
+              <p class="gstatus" id="greedy-status">Clique em "Próximo passo".</p>
+            </div>
+          </div>
+        </div>
+        <aside class="note">Esse método é chamado de algoritmo guloso: em cada passo, ele faz a melhor escolha do momento, sem voltar atrás. A ordem é: Robótica, Xadrez, Dança, Desenho (grau 3), Futsal e Teatro (grau 2). O resultado usa 3 cores, o mínimo neste caso. Comente que o método é rápido, mas nem sempre encontra o menor número de cores. Encontrar sempre o mínimo é um problema difícil até para computadores quando o grafo é muito grande.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Mapas">
+        <div class="txt">
+          <p class="topic">Mapas</p>
+          <h2>Pintar o mapa do Nordeste</h2>
+          <div class="cols wide-right">
+            <div>
+              <ol class="points">
+                <li class="reveal-step"><span>Cada estado é um vértice. Dois estados com fronteira em comum são ligados por uma aresta.</span></li>
+                <li class="reveal-step"><span>Estados vizinhos precisam de cores diferentes.</span></li>
+                <li class="reveal-step"><span>Em 1852, perguntou-se: qualquer mapa pode ser pintado com só <strong>4 cores</strong>?</span></li>
+              </ol>
+              <p class="remember reveal-step"><b>Teorema das quatro cores</b>A resposta é sim. A prova, de 1976, foi uma das primeiras da Matemática que precisou de um computador para verificar milhares de casos.</p>
+            </div>
+            <div class="gbox">
+              <svg id="g-map" class="g-click" role="img" aria-label="Grafo dos nove estados do Nordeste ligados pelas fronteiras"></svg>
+              <div class="btn-row">
+                <button class="btn" type="button" id="map-sol">Mostrar uma solução</button>
+                <button class="btn" type="button" id="map-clear">Limpar</button>
+              </div>
+              <p class="gstatus" id="map-status">Clique em um estado para trocar a cor.</p>
+            </div>
+          </div>
+        </div>
+        <aside class="note">As posições dos vértices lembram o mapa, mas não são exatas. Fronteiras usadas (só entre estados do Nordeste): MA–PI; PI–CE, PI–PE, PI–BA; CE–RN, CE–PB, CE–PE; RN–PB; PB–PE; PE–AL, PE–BA; AL–SE, AL–BA; SE–BA. A Paraíba tem fronteira com RN, CE e PE. Pernambuco é o estado com mais vizinhos no grafo (grau 5). Bastam 3 cores, porque há triângulos (PI, CE, PE) e não é preciso mais. Desafio: pintar começando pela Paraíba. O teorema foi provado por Kenneth Appel e Wolfgang Haken.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Outros usos">
+        <div class="txt">
+          <p class="topic">Aplicações</p>
+          <h2>Onde a coloração aparece</h2>
+          <table class="examples">
+            <tr><th>Situação</th><th>Vértices</th><th>Aresta quer dizer</th><th>Cor quer dizer</th></tr>
+            <tr class="reveal-step"><td>Provas da escola</td><td>disciplinas</td><td>um aluno faz as duas</td><td>dia da prova</td></tr>
+            <tr class="reveal-step"><td>Redes Wi-Fi</td><td>roteadores</td><td>estão perto um do outro</td><td>canal de transmissão</td></tr>
+            <tr class="reveal-step"><td>Horário de aulas</td><td>aulas das turmas</td><td>mesmo professor</td><td>horário da semana</td></tr>
+            <tr class="reveal-step"><td>Sudoku</td><td>casas do tabuleiro</td><td>mesma linha, coluna ou bloco</td><td>número de 1 a 9</td></tr>
+          </table>
+          <p class="remember reveal-step"><b>Para lembrar</b>Sempre que coisas em conflito precisam ficar separadas, o problema pode virar uma coloração de grafo.</p>
+        </div>
+        <aside class="note">Antes de revelar cada linha, diga só a situação e peça à turma os vértices, o significado da aresta e o da cor. Wi-Fi: roteadores vizinhos no mesmo canal atrapalham um ao outro; por isso o roteador escolhe canais diferentes dos vizinhos. Sudoku: preencher o tabuleiro é colorir um grafo com 9 cores.</aside>
+      </section>
+
+      <section class="slide no-pic" aria-label="Atividade">
+        <div class="txt">
+          <p class="topic">Atividade</p>
+          <h2 style="margin-bottom: 22px;">O calendário da recuperação</h2>
+          <div class="cols">
+            <div>
+              <p class="lead" style="font-size: 27px; margin-bottom: 10px;">Alunos que vão fazer provas de recuperação e as disciplinas de cada um. Cada aluno só faz uma prova por dia.</p>
+              <table class="examples compact">
+                <tr><th>Aluno</th><th>Recuperação em</th></tr>
+                <tr><td>Arthur</td><td>Matemática e Ciências</td></tr>
+                <tr><td>Bela</td><td>Matemática, Português e História</td></tr>
+                <tr><td>Cauã</td><td>Português e Inglês</td></tr>
+                <tr><td>Dani</td><td>Ciências e Geografia</td></tr>
+                <tr><td>Enzo</td><td>História e Geografia</td></tr>
+                <tr><td>Helena</td><td>Inglês e Arte</td></tr>
+                <tr><td>Ícaro</td><td>Matemática e Arte</td></tr>
+                <tr><td>Júlia</td><td>Geografia e Inglês</td></tr>
+              </table>
+            </div>
+            <div class="task-box">
+              <ol class="points">
+                <li>Desenhe o grafo: um vértice para cada disciplina e uma aresta quando algum aluno faz a recuperação das duas.</li>
+                <li>Qual é o grau de cada disciplina? Confira: a soma dos graus é o dobro do número de arestas.</li>
+                <li>Pinte o grafo com o menor número de cores. Cada cor é um dia de prova.</li>
+                <li>Monte o calendário: quais provas ficam em cada dia? Explique por que não dá para usar menos dias.</li>
+                <li>Desafio: desenhe um grafo com 5 vértices que precise de exatamente 3 cores.</li>
+              </ol>
+              <p class="deliver"><b>Entrega:</b> a folha com o nome, o grafo pintado e as respostas.</p>
+            </div>
+          </div>
+        </div>
+        <aside class="note">Cerca de 15 minutos (T inicia o cronômetro). Individual ou em duplas. Sem lápis de cor, os alunos podem escrever o número da cor dentro de cada vértice. Gabarito: 1) 7 vértices e 10 arestas: Matemática–Ciências, Matemática–Português, Matemática–História, Português–História, Português–Inglês, Ciências–Geografia, História–Geografia, Inglês–Arte, Matemática–Arte, Geografia–Inglês. Bela gera três arestas. 2) Matemática 4; Português, História, Geografia e Inglês 3; Ciências e Arte 2. Soma 20, o dobro de 10. 3) 3 cores. 4) Um calendário possível: dia 1 Matemática e Geografia; dia 2 Português, Ciências e Arte; dia 3 História e Inglês. Não dá com 2 dias porque Matemática, Português e História formam um triângulo (as três provas de Bela). Outras divisões em 3 dias também valem: confira se nenhuma aresta liga duas provas do mesmo dia. 5) Resposta pessoal; exemplos: um pentágono, ou um triângulo com mais dois vértices ligados a ele. Confira se há um triângulo e se 3 cores bastam.</aside>
+      </section>
+
+      <section class="slide no-pic center" aria-label="Fechamento">
+        <div class="txt">
+          <p class="topic">Para fechar</p>
+          <h2>O que aprendemos hoje?</h2>
+          <ul class="follow">
+            <li class="reveal-step">Qual é a regra para colorir um grafo?</li>
+            <li class="reveal-step">Por que um triângulo no grafo obriga a usar pelo menos 3 cores?</li>
+            <li class="reveal-step">Cite uma situação do dia a dia que pode ser resolvida com coloração.</li>
+          </ul>
+          <p class="remember reveal-step"><b>Para lembrar</b>Na coloração, as arestas indicam conflito e as cores indicam grupos sem conflito, como horários, dias ou canais. Usar o menor número de cores economiza tempo e recursos.</p>
+        </div>
+        <aside class="note">Se sobrar tempo, retome o algoritmo guloso: pergunte em que ordem ele coloriria o grafo da recuperação (Matemática primeiro, por ter o maior grau).</aside>
+      </section>
+
+    </main>
+
+    <aside class="notes" id="notes" aria-hidden="true" aria-live="polite">
+      <span class="tag" id="notes-tag">Nota · slide 1</span>
+      <p id="notes-text"></p>
+    </aside>
+
+    <nav class="nav" aria-label="Navegação dos slides">
+      <div class="progress">
+        <div class="progress-bar" aria-hidden="true"><span id="bar"></span></div>
+        <div class="progress-count" id="count" aria-live="polite"><strong>1</strong> / 1</div>
+        <span class="timer" id="timer" title="Cronômetro da atividade (T inicia/pausa, R zera)"></span>
+        <span class="hint"><kbd>N</kbd> notas · <kbd>T</kbd> cronômetro · <kbd>R</kbd> zerar · <kbd>B</kbd> barra</span>
+      </div>
+      <div class="buttons">
+        <button class="btn" id="prev" type="button">← Anterior</button>
+        <button class="btn primary" id="next" type="button">Próximo →</button>
+      </div>
+    </nav>
+
+    <button class="nav-toggle" id="nav-toggle" type="button" title="Esconder/mostrar a barra (B)" aria-label="Esconder ou mostrar a barra de navegação">▾</button>
+  </div>
+</div>
+
+<script>
+/* ---------- Grafos (montados antes da navegação, para entrarem na revelação passo a passo) ---------- */
+(function () {
+  var NS = 'http://www.w3.org/2000/svg';
+  var NCORES = 4;
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  /* l: posição do rótulo (a = acima, b = abaixo, r = à direita, l = à esquerda); s: sigla dentro do círculo */
+  var BAIRRO = {
+    box: '0 0 1020 560',
+    V: {
+      E: { n: 'Escola', x: 110, y: 110, l: 'a' },
+      D: { n: 'Padaria', x: 110, y: 440, l: 'b' },
+      P: { n: 'Praça', x: 330, y: 275, l: 'b' },
+      I: { n: 'Igreja', x: 560, y: 110, l: 'a' },
+      M: { n: 'Mercado', x: 560, y: 440, l: 'b' },
+      Q: { n: 'Quadra', x: 770, y: 275, l: 'r' },
+      S: { n: 'Posto de saúde', x: 900, y: 460, l: 'b' }
+    },
+    E: [['E', 'P'], ['E', 'D'], ['D', 'P'], ['P', 'I'], ['P', 'M'], ['M', 'I'], ['I', 'Q'], ['M', 'Q'], ['Q', 'S']]
+  };
+
+  /* Oficinas da Semana Cultural: cada aresta é um aluno inscrito nas duas */
+  var OFICINAS = {
+    box: '0 0 1020 580',
+    V: {
+      R: { n: 'Robótica', x: 330, y: 110, l: 'a' },
+      X: { n: 'Xadrez', x: 690, y: 110, l: 'a' },
+      F: { n: 'Futsal', x: 510, y: 250, l: 'b' },
+      D: { n: 'Dança', x: 200, y: 400, l: 'l' },
+      T: { n: 'Teatro', x: 510, y: 480, l: 'b' },
+      H: { n: 'Desenho', x: 820, y: 400, l: 'r' }
+    },
+    E: [['R', 'X', 'Luana'], ['R', 'D', 'Mateus'], ['T', 'D', 'Nina'], ['X', 'F', 'Otávio'],
+        ['R', 'F', 'Rafa'], ['T', 'H', 'Sofia'], ['D', 'H', 'Téo'], ['X', 'H', 'Yasmin']]
+  };
+
+  /* Nordeste: estados com fronteira em comum (posições aproximadas) */
+  var NORDESTE = {
+    box: '0 0 820 540',
+    V: {
+      MA: { n: 'Maranhão', s: 'MA', x: 90, y: 130, l: 'b' },
+      PI: { n: 'Piauí', s: 'PI', x: 260, y: 250, l: 'l' },
+      CE: { n: 'Ceará', s: 'CE', x: 430, y: 100, l: 'a' },
+      RN: { n: 'Rio Grande do Norte', s: 'RN', x: 660, y: 90, l: 'a' },
+      PB: { n: 'Paraíba', s: 'PB', x: 700, y: 230, l: 'r' },
+      PE: { n: 'Pernambuco', s: 'PE', x: 520, y: 320, l: 'b' },
+      AL: { n: 'Alagoas', s: 'AL', x: 720, y: 390, l: 'r' },
+      SE: { n: 'Sergipe', s: 'SE', x: 620, y: 480, l: 'b' },
+      BA: { n: 'Bahia', s: 'BA', x: 320, y: 470, l: 'b' }
+    },
+    E: [['MA', 'PI'], ['PI', 'CE'], ['PI', 'PE'], ['PI', 'BA'], ['CE', 'RN'], ['CE', 'PB'], ['CE', 'PE'], ['RN', 'PB'],
+        ['PB', 'PE'], ['PE', 'AL'], ['PE', 'BA'], ['AL', 'SE'], ['AL', 'BA'], ['SE', 'BA']]
+  };
+
+  function mini(pts, edges) {
+    var V = {};
+    pts.forEach(function (p, i) { V['v' + i] = { n: '', x: p[0], y: p[1] }; });
+    return { box: '0 0 300 270', V: V, E: edges.map(function (e) { return ['v' + e[0], 'v' + e[1]]; }) };
+  }
+  var MINIS = {
+    tri: mini([[150, 40], [50, 225], [250, 225]], [[0, 1], [1, 2], [2, 0]]),
+    sq: mini([[60, 50], [240, 50], [240, 225], [60, 225]], [[0, 1], [1, 2], [2, 3], [3, 0]]),
+    pen: mini([[150, 35], [248, 107], [211, 225], [89, 225], [52, 107]], [[0, 1], [1, 2], [2, 3], [3, 4], [4, 0]]),
+    k4: mini([[150, 35], [40, 230], [260, 230], [150, 160]], [[0, 1], [1, 2], [2, 0], [0, 3], [1, 3], [2, 3]])
+  };
+
+  function Graph(svg, data, opts) {
+    opts = opts || {};
+    var V = data.V, E = data.E, ids = Object.keys(V), R = opts.r || 30;
+    svg.setAttribute('viewBox', data.box);
+    var gE = el('g', { 'class': 'g-edges' }, svg);
+    var gL = el('g', { 'class': 'g-els' }, svg);
+    var gN = el('g', { 'class': 'g-nodes' }, svg);
+    if (opts.stepEdges) {
+      gE.setAttribute('class', 'g-edges reveal-step'); gE.setAttribute('data-order', opts.stepEdges);
+      gL.setAttribute('class', 'g-els reveal-step'); gL.setAttribute('data-order', opts.stepEdges);
+    }
+    if (opts.stepNodes) { gN.setAttribute('class', 'g-nodes reveal-step'); gN.setAttribute('data-order', opts.stepNodes); }
+
+    var api = { V: V, E: E, ids: ids, edges: [], nodes: {}, color: {}, onNode: null };
+
+    E.forEach(function (e) {
+      var a = V[e[0]], b = V[e[1]];
+      api.edges.push(el('line', { 'class': 'g-edge', x1: a.x, y1: a.y, x2: b.x, y2: b.y }, gE));
+      if (opts.edgeLabels && e[2]) {
+        var mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, w = e[2].length * 12 + 22;
+        var g = el('g', { 'class': 'g-el' }, gL);
+        el('rect', { x: mx - w / 2, y: my - 18, width: w, height: 36, rx: 4 }, g);
+        el('text', { x: mx, y: my + 1 }, g).textContent = e[2];
+      }
+    });
+
+    ids.forEach(function (id) {
+      var v = V[id];
+      var g = el('g', { 'class': 'g-node' }, gN);
+      el('circle', { cx: v.x, cy: v.y, r: R }, g);
+      var num = el('text', { 'class': v.s ? 'sig' : 'num', x: v.x, y: v.y + 1 }, g);
+      if (v.s) num.textContent = v.s;
+      if (v.n && !opts.noLabels) {
+        var lx = v.x, ly = v.y + R + 36, anchor = 'middle';
+        if (v.l === 'a') ly = v.y - R - 16;
+        if (v.l === 'r') { lx = v.x + R + 14; ly = v.y + 9; anchor = 'start'; }
+        if (v.l === 'l') { lx = v.x - R - 14; ly = v.y + 9; anchor = 'end'; }
+        el('text', { 'class': 'lbl', x: lx, y: ly, style: 'text-anchor:' + anchor }, g).textContent = v.n;
+      }
+      g.addEventListener('click', function () { if (api.onNode) api.onNode(id); });
+      api.nodes[id] = { g: g, num: num };
+    });
+
+    api.neighbors = function (id) {
+      var out = [];
+      E.forEach(function (e) { if (e[0] === id) out.push(e[1]); else if (e[1] === id) out.push(e[0]); });
+      return out;
+    };
+    api.degree = function (id) { return api.neighbors(id).length; };
+    /* Desenha as cores e marca as arestas em conflito */
+    api.render = function () {
+      ids.forEach(function (id) {
+        var n = api.nodes[id], c = api.color[id] || 0;
+        for (var k = 1; k <= NCORES; k++) n.g.classList.toggle('c' + k, c === k);
+        if (!V[id].s) n.num.textContent = c || '';
+      });
+      var conflicts = 0;
+      E.forEach(function (e, i) {
+        var bad = !!api.color[e[0]] && api.color[e[0]] === api.color[e[1]];
+        api.edges[i].classList.toggle('conflict', bad);
+        if (bad) conflicts++;
+      });
+      return conflicts;
+    };
+    api.stats = function () {
+      var used = {}, n = 0, filled = 0;
+      ids.forEach(function (id) { var c = api.color[id]; if (c) { filled++; if (!used[c]) { used[c] = true; n++; } } });
+      return { used: n, filled: filled, conflicts: api.render(), all: filled === ids.length };
+    };
+    api.set = function (map) { api.color = {}; for (var k in map) api.color[k] = map[k]; api.render(); };
+    api.cycle = function (id) { api.color[id] = ((api.color[id] || 0) + 1) % (NCORES + 1); };
+    return api;
+  }
+
+  function plural(n, s, p) { return n + ' ' + (n === 1 ? s : p); }
+
+  /* Capa */
+  var cover = Graph(document.getElementById('g-cover'), OFICINAS, { noLabels: true, r: 34 });
+  cover.set({ R: 1, H: 1, X: 2, D: 2, F: 3, T: 3 });
+
+  /* Retomada */
+  Graph(document.getElementById('g-review'), BAIRRO);
+
+  /* Modelagem: vértices primeiro, depois arestas com o nome do aluno */
+  Graph(document.getElementById('g-model'), OFICINAS, { stepNodes: 2, stepEdges: 4, edgeLabels: true });
+
+  /* Coloração interativa (oficinas e mapa) */
+  function colorable(svgId, data, statusId, word, sol, opts) {
+    var g = Graph(document.getElementById(svgId), data, opts);
+    var st = document.getElementById(statusId);
+    var idle = st.textContent;
+    function report() {
+      var s = g.stats();
+      if (!s.filled) { st.textContent = idle; return; }
+      var txt = word + ': <b>' + s.used + '</b>';
+      if (opts && opts.short) {
+        st.innerHTML = '<b>' + s.used + '</b> ' + (s.used === 1 ? 'cor' : 'cores') + ' · ' + (s.conflicts ? '<b style="color:#b3261e">' + plural(s.conflicts, 'conflito', 'conflitos') + '</b>' : s.all ? 'sem conflito' : 'faltam ' + (g.ids.length - s.filled));
+        return;
+      }
+      if (s.conflicts) txt += ' · <b style="color:#b3261e">' + plural(s.conflicts, 'conflito', 'conflitos') + '</b>';
+      else if (s.all) txt += ' · <b>Nenhum conflito.</b>' + (s.used <= sol.min ? ' Esse é o menor número possível.' : ' Dá para usar menos?');
+      else txt += ' · faltam ' + (g.ids.length - s.filled);
+      st.innerHTML = txt;
+    }
+    g.onNode = function (id) { g.cycle(id); report(); };
+    g.report = report;
+    g.solve = function () { g.set(sol.map); report(); };
+    return g;
+  }
+
+  var gC = colorable('g-color', OFICINAS, 'color-status', 'Horários usados', { min: 3, map: { R: 1, H: 1, X: 2, D: 2, F: 3, T: 3 } });
+  document.getElementById('color-one').addEventListener('click', function () {
+    var m = {}; gC.ids.forEach(function (id) { m[id] = 1; }); gC.set(m); gC.report();
+  });
+  document.getElementById('color-sol').addEventListener('click', gC.solve);
+  document.getElementById('color-clear').addEventListener('click', function () { gC.set({}); gC.report(); });
+
+  var gM = colorable('g-map', NORDESTE, 'map-status', 'Cores usadas', {
+    min: 3, map: { PE: 1, MA: 1, RN: 1, SE: 1, CE: 2, BA: 2, PI: 3, PB: 3, AL: 3 }
+  }, { noLabels: true, r: 34 });
+  document.getElementById('map-sol').addEventListener('click', gM.solve);
+  document.getElementById('map-clear').addEventListener('click', function () { gM.set({}); gM.report(); });
+
+  /* Grafos pequenos */
+  var minis = [
+    ['m-tri', MINIS.tri, 3, { v0: 1, v1: 2, v2: 3 }],
+    ['m-sq', MINIS.sq, 2, { v0: 1, v1: 2, v2: 1, v3: 2 }],
+    ['m-pen', MINIS.pen, 3, { v0: 1, v1: 2, v2: 1, v3: 2, v4: 3 }],
+    ['m-k4', MINIS.k4, 4, { v0: 1, v1: 2, v2: 3, v3: 4 }]
+  ].map(function (m) {
+    var g = colorable(m[0], m[1], m[0] + '-st', 'Cores usadas', { min: m[2], map: m[3] }, { r: 26, short: true });
+    g.min = m[2];
+    return g;
+  });
+  document.getElementById('mini-sol').addEventListener('click', function () { minis.forEach(function (g) { g.solve(); }); });
+  document.getElementById('mini-clear').addEventListener('click', function () { minis.forEach(function (g) { g.set({}); g.report(); }); });
+
+  /* Algoritmo guloso passo a passo */
+  var gG = Graph(document.getElementById('g-greedy'), OFICINAS);
+  var orderEl = document.getElementById('greedy-order');
+  var grSt = document.getElementById('greedy-status');
+  var order = gG.ids.slice().sort(function (a, b) { return gG.degree(b) - gG.degree(a); });
+  var items = order.map(function (id) {
+    var li = document.createElement('li');
+    li.innerHTML = '<span>' + gG.V[id].n + '</span><span>grau ' + gG.degree(id) + '</span>';
+    orderEl.appendChild(li);
+    return li;
+  });
+  var pos = 0;
+  function greedyReset() {
+    pos = 0; gG.set({});
+    gG.ids.forEach(function (id) { gG.nodes[id].g.classList.remove('now'); });
+    items.forEach(function (li) { li.className = ''; });
+    grSt.textContent = 'Clique em "Próximo passo".';
+  }
+  document.getElementById('greedy-step').addEventListener('click', function () {
+    if (pos >= order.length) return;
+    var id = order[pos];
+    var taken = {}, viz = [];
+    gG.neighbors(id).forEach(function (n) {
+      if (gG.color[n]) { taken[gG.color[n]] = true; viz.push(gG.V[n].n + ' (' + gG.color[n] + ')'); }
+    });
+    var c = 1; while (taken[c]) c++;
+    gG.color[id] = c; gG.render();
+    gG.ids.forEach(function (k) { gG.nodes[k].g.classList.toggle('now', k === id); });
+    items.forEach(function (li, i) { li.className = i < pos ? 'done' : i === pos ? 'now' : ''; });
+    grSt.innerHTML = '<b>' + gG.V[id].n + '</b>: ' + (viz.length ? 'vizinhos já coloridos: ' + viz.join(', ') : 'nenhum vizinho colorido ainda') +
+      '. Recebe a cor <b>' + c + '</b>.';
+    pos++;
+    if (pos === order.length) grSt.innerHTML += '<br>Fim: <b>' + gG.stats().used + ' cores</b> e nenhum conflito.';
+  });
+  document.getElementById('greedy-reset').addEventListener('click', greedyReset);
+})();
+</script>
+
+<script>
+  (function () {
+    var stage = document.getElementById('stage');
+    var slides = Array.prototype.slice.call(document.querySelectorAll('.slide'));
+    var prev = document.getElementById('prev');
+    var next = document.getElementById('next');
+    var count = document.getElementById('count');
+    var bar = document.getElementById('bar');
+    var notes = document.getElementById('notes');
+    var notesTag = document.getElementById('notes-tag');
+    var notesText = document.getElementById('notes-text');
+    var key = document.body.getAttribute('data-key');
+    var total = slides.length;
+    var current = 0;
+
+    function fit() {
+      var scale = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+      stage.style.transform = 'translate(-50%, -50%) scale(' + scale + ')';
+    }
+
+    // Ordem da revelação: data-order quando existir; senão, a ordem no documento
+    function steps(i) {
+      return Array.prototype.slice.call(slides[i].querySelectorAll('.reveal-step'))
+        .map(function (el, k) { return { el: el, k: k, o: el.hasAttribute('data-order') ? +el.getAttribute('data-order') : k }; })
+        .sort(function (a, b) { return a.o - b.o || a.k - b.k; })
+        .map(function (x) { return x.el; });
+    }
+
+    function updateNext() {
+      next.disabled = current === total - 1 && !steps(current).some(function (el) { return !el.classList.contains('on'); });
+    }
+
+    // allOn: ao voltar para um slide, ele aparece completo
+    function show(n, allOn) {
+      current = Math.max(0, Math.min(total - 1, n));
+      slides.forEach(function (s, i) {
+        s.classList.toggle('active', i === current);
+        s.setAttribute('aria-hidden', i === current ? 'false' : 'true');
+      });
+      steps(current).forEach(function (el) { el.classList.toggle('on', !!allOn); });
+      count.innerHTML = '<strong>' + (current + 1) + '</strong> / ' + total;
+      bar.style.width = ((current + 1) / total * 100) + '%';
+      prev.disabled = current === 0;
+      updateNext();
+
+      var note = slides[current].querySelector('.note');
+      notesTag.textContent = 'Nota · slide ' + (current + 1);
+      notesText.textContent = note ? note.textContent.trim().replace(/\s+/g, ' ') : '';
+
+      if (history.replaceState) history.replaceState(null, '', '#' + (current + 1));
+    }
+
+    function forward() {
+      var hidden = steps(current).filter(function (el) { return !el.classList.contains('on'); });
+      if (hidden.length) {
+        hidden[0].classList.add('on');
+        updateNext();
+      } else {
+        show(current + 1);
+      }
+    }
+
+    function back() { show(current - 1, true); }
+
+    function toggleNotes() {
+      var open = notes.classList.toggle('open');
+      notes.setAttribute('aria-hidden', open ? 'false' : 'true');
+    }
+
+    var navToggle = document.getElementById('nav-toggle');
+
+    function toggleNav() {
+      var off = stage.classList.toggle('nav-off');
+      navToggle.textContent = off ? '▴' : '▾';
+      try { localStorage.setItem(key + '-nav-off', off ? '1' : ''); } catch (err) {}
+    }
+
+    try { if (localStorage.getItem(key + '-nav-off')) toggleNav(); } catch (err) {}
+    navToggle.addEventListener('click', toggleNav);
+
+    /* Cronômetro regressivo da atividade */
+    var timerEl = document.getElementById('timer');
+    var timerTotal = parseInt(document.body.getAttribute('data-timer'), 10) * 60;
+    var timerLeft = timerTotal;
+    var timerId = null;
+
+    function drawTimer() {
+      var m = Math.floor(timerLeft / 60), s = timerLeft % 60;
+      timerEl.textContent = (m < 10 ? '0' : '') + m + ':' + (s < 10 ? '0' : '') + s;
+      timerEl.classList.toggle('running', !!timerId);
+      timerEl.classList.toggle('done', timerLeft === 0);
+    }
+    function toggleTimer() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      else if (timerLeft > 0) {
+        timerId = setInterval(function () {
+          timerLeft = Math.max(0, timerLeft - 1);
+          if (timerLeft === 0) { clearInterval(timerId); timerId = null; }
+          drawTimer();
+        }, 1000);
+      }
+      drawTimer();
+    }
+    function resetTimer() {
+      if (timerId) { clearInterval(timerId); timerId = null; }
+      timerLeft = timerTotal;
+      drawTimer();
+    }
+    timerEl.addEventListener('click', toggleTimer);
+    drawTimer();
+
+    prev.addEventListener('click', back);
+    next.addEventListener('click', forward);
+
+    document.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      var tag = e.target && e.target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+      if (tag === 'BUTTON' && (e.key === ' ' || e.key === 'Enter')) return;
+      if (e.key === 'ArrowRight' || e.key === 'PageDown' || e.key === ' ') { e.preventDefault(); forward(); }
+      else if (e.key === 'ArrowLeft' || e.key === 'PageUp') { e.preventDefault(); back(); }
+      else if (e.key === 'Home') { show(0); }
+      else if (e.key === 'End') { show(total - 1, true); }
+      else if (e.key === 'n' || e.key === 'N') { toggleNotes(); }
+      else if (e.key === 'b' || e.key === 'B') { toggleNav(); }
+      else if (e.key === 't' || e.key === 'T') { toggleTimer(); }
+      else if (e.key === 'r' || e.key === 'R') { resetTimer(); }
+    });
+
+    window.addEventListener('resize', fit);
+    fit();
+
+    window.addEventListener('load', function () {
+      var start = parseInt(location.hash.slice(1), 10);
+      show(isNaN(start) ? 0 : start - 1);
+      requestAnimationFrame(function () {
+        requestAnimationFrame(function () { document.body.classList.remove('no-anim'); });
+      });
+    });
+  })();
+</script>
+</body>
+</html>
