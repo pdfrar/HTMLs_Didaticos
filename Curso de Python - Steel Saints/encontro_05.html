@@ -1,0 +1,497 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python – Encontro 5</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;700&family=Inter:wght@400;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+  :root {
+    --escuro: #16202E;
+    --claro: #F6F4EE;
+    --azul: #3A6EA5;
+    --amarelo: #F2C14E;
+    --texto-suave: #4A5568;
+    --cinza: #6B7280;
+    --cartao: #FDFCF8;
+    --borda: #E2DED3;
+  }
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #0B1119;
+    overflow: hidden;
+    font-family: Inter, Arial, sans-serif;
+  }
+  #palco {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 1920px;
+    height: 1080px;
+    transform-origin: center center;
+  }
+  section {
+    position: absolute;
+    inset: 0;
+    width: 1920px;
+    height: 1080px;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity .35s ease, visibility .35s;
+    overflow: hidden;
+  }
+  section.ativo { opacity: 1; visibility: visible; }
+  section h1, section h2, section h3, section p, section ol, section ul { margin: 0; }
+  section ol { padding-left: 1.3em; }
+  section ol li { padding-left: .3em; margin-bottom: 12px; }
+  section ol li::marker { color: var(--azul); font-weight: 600; }
+  section aside { display: none; }
+
+  /* Tabelas */
+  section table { width: 100%; border-collapse: collapse; }
+  section th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--azul);
+    padding: 16px 24px 16px 0;
+    border-bottom: 3px solid var(--azul);
+  }
+  section td {
+    padding: 18px 24px 18px 0;
+    border-bottom: 1px solid #D9D4C7;
+  }
+  .mono, pre, code { font-family: 'JetBrains Mono', 'Courier New', monospace; font-variant-ligatures: none; font-feature-settings: "liga" 0, "calt" 0; }
+
+  /* Barra de controle */
+  #barra {
+    position: fixed;
+    right: 16px;
+    bottom: 12px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font: 14px Inter, Arial, sans-serif;
+    color: #8FA3B8;
+    z-index: 10;
+  }
+  body.nav-off #barra, body.nav-off #progresso { display: none; }
+  #nav-toggle {
+    position: fixed;
+    right: 16px;
+    bottom: 56px;
+    z-index: 20;
+    width: 36px;
+    height: 36px;
+    cursor: pointer;
+    border: 1px solid #2E3C50;
+    border-radius: 6px;
+    background: #1F2A3A;
+    color: #DCE6F0;
+    font-size: 16px;
+    opacity: .4;
+    transition: opacity .2s;
+  }
+  #nav-toggle:hover, #nav-toggle:focus-visible { opacity: 1; }
+  body.nav-off #nav-toggle { bottom: 12px; opacity: .15; }
+  body.nav-off #nav-toggle:hover { opacity: 1; }
+  #barra button {
+    background: #1F2A3A;
+    color: #DCE6F0;
+    border: 1px solid #2E3C50;
+    border-radius: 6px;
+    padding: 6px 10px;
+    font: inherit;
+    cursor: pointer;
+  }
+  #progresso {
+    position: fixed;
+    left: 0;
+    bottom: 0;
+    height: 4px;
+    background: var(--amarelo);
+    transition: width .3s ease;
+    z-index: 10;
+  }
+  #notas {
+    position: fixed;
+    left: 16px;
+    right: 16px;
+    bottom: 56px;
+    max-width: 900px;
+    margin: 0 auto;
+    background: rgba(22, 32, 46, .96);
+    color: #F6F4EE;
+    border: 1px solid #2E3C50;
+    border-radius: 12px;
+    padding: 18px 22px;
+    font: 18px/1.5 Inter, Arial, sans-serif;
+    display: none;
+    z-index: 11;
+  }
+  #notas.visivel { display: block; }
+  #notas strong {
+    display: block;
+    color: var(--amarelo);
+    font-size: 13px;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  /* Classes do curso (mesmo visual dos encontros anteriores) */
+  .c { background: #F6F4EE; color: #16202E; padding: 128px 128px 160px; display: flex; flex-direction: column; gap: 48px; }
+  .e { background: #16202E; color: #F6F4EE; padding: 128px; display: flex; flex-direction: column; gap: 56px; }
+  .cab { display: flex; flex-direction: column; gap: 16px; }
+  .k { font-size: 24px; font-weight: 600; color: #3A6EA5; letter-spacing: 2px; text-transform: uppercase; }
+  .e .k, .k.am { color: #F2C14E; }
+  section h2 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 72px; font-weight: 700; line-height: 1.1; }
+  section h3 { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 32px; font-weight: 700; }
+  .linha { display: flex; gap: 32px; }
+  .cod, .con { display: flex; flex-direction: column; gap: 16px; border-radius: 16px; padding: 40px 48px; }
+  .cod { flex: 3; background: #16202E; }
+  .con { flex: 2; background: #E7E3D8; }
+  .cod .k { color: #8FA3B8; }
+  .con .k { color: #4A5568; }
+  .cod pre, .con pre { margin: 0; font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 30px; line-height: 1.6; }
+  .cod pre { color: #F6F4EE; }
+  .con pre { color: #16202E; }
+  .m pre { font-size: 27px; line-height: 1.55; }
+  .s { color: #F2C14E; }
+  .cm { color: #8FA3B8; }
+  .t { font-size: 32px; color: #4A5568; line-height: 1.5; }
+  .t b, .t .mono { color: #16202E; }
+  .card { flex: 1; display: flex; flex-direction: column; gap: 16px; background: #FDFCF8; border: 1px solid #E2DED3; border-radius: 16px; padding: 40px; }
+  .card .num { font-family: 'Space Grotesk', Arial, sans-serif; font-size: 44px; font-weight: 700; color: #3A6EA5; }
+  .card p { font-size: 28px; color: #4A5568; line-height: 1.4; }
+  .card p.mono { color: #3A6EA5; }
+  .bloco { flex: 2; display: flex; flex-direction: column; align-self: center; }
+  .bloco .topo { background: #FFAB19; border-radius: 12px 12px 0 0; padding: 20px 28px; }
+  .bloco .meio { background: #FFAB19; padding: 14px 28px; width: 45%; }
+  .bloco .corpo { display: flex; }
+  .bloco .corpo > i { width: 40px; background: #FFAB19; }
+  .bloco .corpo > div { flex: 1; display: flex; flex-direction: column; gap: 6px; padding: 10px 0 10px 6px; }
+  .bloco .acao { background: #4C97FF; border-radius: 10px; padding: 18px 28px; color: #FFFFFF; }
+  .bloco .base { height: 36px; background: #FFAB19; border-radius: 0 0 12px 12px; width: 60%; }
+  .bloco p { font-size: 30px; font-weight: 600; color: #16202E; }
+  .bloco .acao p { color: #FFFFFF; }
+  .lista { display: flex; }
+  .lista .item { width: 240px; display: flex; flex-direction: column; border: 3px solid #16202E; margin-left: -3px; }
+  .lista .item:first-child { margin-left: 0; }
+  .lista .v { font-family: 'JetBrains Mono', 'Courier New', monospace; font-size: 56px; text-align: center; padding: 24px 0; background: #FDFCF8; }
+  .lista .i { font-size: 24px; font-weight: 600; text-align: center; padding: 10px 0; color: #F6F4EE; background: #3A6EA5; }
+  @media print {
+    html, body { overflow: visible; background: none; }
+    #barra, #progresso, #notas { display: none !important; }
+    #palco { position: static; transform: none !important; }
+    section { position: relative; opacity: 1; visibility: visible; page-break-after: always; }
+  }
+</style>
+</head>
+<body>
+
+<div id="palco">
+
+
+<!-- 1. Capa -->
+<section style="background:#16202E;color:#F6F4EE;padding:128px;display:flex;flex-direction:column;justify-content:center;gap:40px">
+<p style="font-size:32px;font-weight:600;color:#F2C14E;letter-spacing:2px;text-transform:uppercase">Curso de Python · Steel Saints · Encontro 5</p>
+<h1 style="font-family:'Space Grotesk', Arial, sans-serif;font-size:120px;font-weight:700;line-height:1.05">Funções no simulador</h1>
+<p style="font-size:44px;color:#BFD0E0;width:1300px;line-height:1.3">Valores padrão, funções que usam funções e o simulador de pista reorganizado</p>
+<p class="mono" style="position:absolute;right:128px;top:128px;width:700px;text-align:right;font-size:32px;color:#F2C14E">def andar(cm=10):</p>
+<p style="position:absolute;left:128px;bottom:96px;width:900px;font-size:24px;color:#8FA3B8">Encontro curto · 15h30 às 17h30</p>
+<aside>Quinto encontro, de duas horas, abrindo a terceira semana. A turma já viu def, chamada, parâmetros, return e escopo das variáveis no fim do encontro 4. Sugestão de tempos: 15h30 revisão; 15h45 valores padrão e argumentos nomeados; 16h05 funções que usam funções e funções de verdadeiro ou falso; 16h20 Prática 1; 16h45 desafio do simulador em funções; 17h20 entrega pelo ClassApp. Pedir que a turma tenha à mão o código do simulador de pista do encontro 4.</aside>
+</section>
+
+<!-- 2. Revisão -->
+<section class="c">
+<div class="cab"><p class="k">Revisão</p><h2>O que este programa mostra?</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>def voltas(cm):
+    volta = <span class="s">3.14</span> * <span class="s">5.6</span>
+    return cm / volta
+
+v = voltas(<span class="s">100</span>)
+print(<span class="s">f"{v:.1f} voltas"</span>)
+print(volta)</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>5.7 voltas
+NameError: name 'volta'
+is not defined</pre></div>
+</div>
+<p class="t">O <b>return</b> entrega o resultado para fora da função; a variável <span class="mono"><b>volta</b></span>, criada lá dentro, não existe fora dela. Hoje as funções ganham <b>valores padrão</b>, passam a <b>chamar outras funções</b> e organizam o simulador de pista.</p>
+<p class="rodape"></p>
+<aside>Pedir que a turma preveja o console antes de mostrá-lo. Retomar os quatro pontos do encontro 4: def cria a função, a chamada executa, os parâmetros recebem os valores na ordem e o return devolve o resultado. A conta é a da roda do encontro 1: 100 / (3,14 × 5,6), cerca de 5,7 voltas.</aside>
+</section>
+
+<!-- 3. Valor padrão -->
+<section class="c">
+<div class="cab"><p class="k">Parâmetros</p><h2>Um valor padrão para o parâmetro</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre>def andar(cm=<span class="s">10</span>):
+    print(<span class="s">f"Andar {cm} cm"</span>)
+
+andar()
+andar(<span class="s">25</span>)</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre>Andar 10 cm
+Andar 25 cm</pre></div>
+</div>
+<p class="t">Com <span class="mono"><b>cm=10</b></span>, o parâmetro passa a ser <b>opcional</b>. Se a chamada não informar o valor, a função usa 10; se informar, o valor informado substitui o padrão.</p>
+<p class="rodape"></p>
+<aside>Lembrar que, sem o valor padrão, andar() daria TypeError por falta do argumento. Valores padrão servem para o caso mais comum: o robô quase sempre anda 10 cm, e só às vezes precisa de outra distância. O print(), por exemplo, tem parâmetros com valor padrão, como o end, que vale "\n" (quebra de linha).</aside>
+</section>
+
+<!-- 4. Argumentos nomeados -->
+<section class="c">
+<div class="cab"><p class="k">Parâmetros</p><h2>Chamar pelo nome do parâmetro</h2></div>
+<div class="linha">
+<div class="cod m"><p class="k">Código</p>
+<pre style="font-size:25px">def mover(cm=<span class="s">10</span>, velocidade=<span class="s">50</span>):
+    print(<span class="s">f"Andar {cm} cm a {velocidade}%"</span>)
+
+mover()
+mover(<span class="s">30</span>)
+mover(velocidade=<span class="s">80</span>)
+mover(velocidade=<span class="s">20</span>, cm=<span class="s">5</span>)</pre></div>
+<div class="con m"><p class="k">Console</p>
+<pre style="font-size:25px">Andar 10 cm a 50%
+Andar 30 cm a 50%
+Andar 10 cm a 80%
+Andar 5 cm a 20%</pre></div>
+</div>
+<p class="t">Escrevendo <span class="mono"><b>nome=valor</b></span> na chamada, é possível mudar só um dos parâmetros e informar os valores <b>em qualquer ordem</b>. Isso resolve o problema da ordem trocada visto no encontro passado.</p>
+<p class="rodape"></p>
+<aside>Pedir que a turma preveja cada linha do console. Na terceira chamada, cm fica com o padrão e só a velocidade muda. Ponte com o ev3dev: os comandos dos motores usam a velocidade em porcentagem e aceitam argumentos nomeados, como brake=True, que freia o motor no fim do movimento.</aside>
+</section>
+
+<!-- 5. Funções que usam funções -->
+<section class="c" style="gap:36px">
+<div class="cab"><p class="k">Funções</p><h2>Funções que usam outras funções</h2></div>
+<div class="linha">
+<div class="cod m" style="flex:3"><p class="k">Código</p>
+<pre style="font-size:24px;line-height:1.5">def girar(graus, lado):
+    print(<span class="s">f"Girar {graus} graus para a {lado}"</span>)
+
+def andar(cm=<span class="s">10</span>):
+    print(<span class="s">f"Andar {cm} cm"</span>)
+
+def desviar():
+    girar(<span class="s">90</span>, <span class="s">"direita"</span>)
+    andar(<span class="s">20</span>)
+    girar(<span class="s">90</span>, <span class="s">"esquerda"</span>)
+
+desviar()</pre></div>
+<div class="con m" style="flex:2"><p class="k">Console</p>
+<pre style="font-size:24px;line-height:1.5">Girar 90 graus para a direita
+Andar 20 cm
+Girar 90 graus para a esquerda</pre></div>
+</div>
+<p class="t">A função <span class="mono"><b>desviar()</b></span> é montada com comandos menores, como um Meu Bloco que usa outros Meus Blocos.</p>
+<p class="rodape"></p>
+<aside>Mostrar que, se o giro mudar (por exemplo, para incluir a velocidade), basta alterar a função girar, e o desvio muda junto. Perguntar como fazer o robô voltar à linha depois do desvio: acrescentar andar(20) e girar(90, "esquerda") ou criar uma função contornar(). Programas grandes são construídos assim: funções pequenas e testadas, combinadas em funções maiores.</aside>
+</section>
+
+<!-- 6. Verdadeiro ou falso -->
+<section class="c" style="gap:36px">
+<div class="cab"><p class="k">Retorno</p><h2>Funções que respondem sim ou não</h2></div>
+<div class="linha">
+<div class="cod m" style="flex:3"><p class="k">Código</p>
+<pre style="font-size:24px;line-height:1.5">def obstaculo(d, limite=<span class="s">15</span>):
+    return d &lt; limite
+
+leituras = [<span class="s">40</span>, <span class="s">22</span>, <span class="s">12</span>]
+for d in leituras:
+    if obstaculo(d):
+        print(d, <span class="s">"cm: desviar"</span>)
+    elif obstaculo(d, <span class="s">25</span>):
+        print(d, <span class="s">"cm: reduzir a velocidade"</span>)
+    else:
+        print(d, <span class="s">"cm: seguir"</span>)</pre></div>
+<div class="con m" style="flex:2"><p class="k">Console</p>
+<pre style="font-size:24px;line-height:1.5">40 cm: seguir
+22 cm: reduzir a velocidade
+12 cm: desviar</pre></div>
+</div>
+<p class="t">A comparação <span class="mono"><b>d &lt; limite</b></span> já é <b>True</b> ou <b>False</b>, então pode ser devolvida direto. O <b>if</b> fica parecido com uma frase: “se há obstáculo”.</p>
+<p class="rodape"></p>
+<aside>Mostrar a versão longa, com if d &lt; limite: return True e else: return False, e explicar que ela faz o mesmo. Na linha do elif, o limite passa para 25 só naquela chamada; o padrão continua 15. Perguntar o que sai para 15 cm: "reduzir a velocidade", porque 15 &lt; 15 é falso.</aside>
+</section>
+
+<!-- 7. Prática 1 -->
+<section class="c">
+<div class="cab"><p class="k">Prática 1</p><h2>Exercícios com funções</h2></div>
+<div class="linha">
+<div class="card"><p class="num">1</p><h3>Bipe</h3><p>Crie <span class="mono">apitar(vezes=1)</span>, que mostra “Bip” o número de vezes indicado. Teste com <span class="mono">apitar()</span> e <span class="mono">apitar(3)</span>.</p></div>
+<div class="card"><p class="num">2</p><h3>Bateria baixa</h3><p>Crie <span class="mono">bateria_baixa(carga, limite=20)</span>, que devolve True ou False. Com um while, comece em 100 e tire 15 a cada trecho até a bateria ficar baixa. Mostre quantos trechos o robô andou.</p></div>
+<div class="card"><p class="num">3</p><h3>Patrulha</h3><p>Usando <span class="mono">andar</span> e <span class="mono">girar</span>, crie <span class="mono">patrulha(lados=4)</span>, que percorre um polígono: em cada lado, andar 30 cm e girar para a direita.</p></div>
+</div>
+<p class="rodape"></p>
+<aside>Cerca de 25 minutos. Exercício 1: for i in range(vezes): print("Bip"). Exercício 2: return carga &lt; limite; carga = 100, trechos = 0, while not bateria_baixa(carga): carga = carga - 15 e trechos = trechos + 1; resultado: 6 trechos, carga final 10. Exercício 3: copiar andar e girar do slide 5; dentro de patrulha, for i in range(lados) com andar(30) e girar(360 / lados, "direita"); quem usar 90 fixo só acerta o quadrado. Lembrar de copiar o código para um documento.</aside>
+</section>
+
+<!-- 8. Erros -->
+<section class="c">
+<div class="cab"><p class="k">Mão no código</p><h2>Erros comuns de hoje</h2></div>
+<table style="font-size:30px">
+<tr><th style="width:38%">Código com erro</th><th style="width:28%">O que acontece</th><th style="width:34%">Como corrigir</th></tr>
+<tr><td class="mono">def mover(cm=10, velocidade):</td><td class="mono">SyntaxError</td><td>Parâmetros com valor padrão ficam no fim</td></tr>
+<tr><td class="mono">mover(vel=80)</td><td class="mono">TypeError</td><td>Usar o nome exato do parâmetro</td></tr>
+<tr><td class="mono">if obstaculo:</td><td>sempre verdadeiro</td><td>Chamar a função: <span class="mono">obstaculo(d)</span></td></tr>
+<tr><td><span class="mono">return</span> dentro do <span class="mono">for</span></td><td>a função para na primeira volta</td><td>Colocar o <span class="mono">return</span> depois do <span class="mono">for</span></td></tr>
+</table>
+<p class="rodape"></p>
+<aside>Provocar cada erro de propósito. O caso if obstaculo: é o mais perigoso, porque não aparece erro: sem os parênteses, o if testa se a função existe, e não o resultado dela, então o robô "vê" obstáculo em todo trecho. O último caso aparece quando a turma soma uma lista dentro de uma função e põe o return com a mesma indentação do acumulador.</aside>
+</section>
+
+<!-- 9. Desafio -->
+<section class="e" style="gap:36px">
+<div class="cab"><p class="k">Desafio do dia</p><h2>O simulador organizado em funções</h2></div>
+<div class="linha" style="gap:48px;align-items:flex-start">
+<div style="flex:1;display:flex;flex-direction:column;gap:20px">
+<p style="font-size:30px;line-height:1.45;color:#DCE6F0">Reescreva o simulador de pista do encontro 4 com estas funções:</p>
+<ol style="font-size:27px;line-height:1.4;color:#DCE6F0">
+<li><span class="mono" style="color:#F2C14E">montar_pista(n=8)</span>: sorteia os trechos e devolve a lista.</li>
+<li><span class="mono" style="color:#F2C14E">obstaculo(d, limite=15)</span>: a do slide 6.</li>
+<li><span class="mono" style="color:#F2C14E">decidir(trecho, d)</span>: usa <span class="mono">obstaculo</span> e devolve a ação.</li>
+<li><span class="mono" style="color:#F2C14E">relatorio(pista, distancias, desvios)</span>: mostra o resumo.</li>
+</ol>
+<div style="display:flex;flex-direction:column;gap:12px;background:#2A3648;border-radius:16px;padding:28px 40px">
+<p class="k">Entrega</p>
+<p style="font-size:28px;color:#DCE6F0;line-height:1.45">Print da tela com o código e o console, pelo <b>ClassApp</b>, até o fim do encontro.</p>
+</div>
+</div>
+<div class="cod m" style="flex:1.05;background:#0F1722"><p class="k">Parte principal do programa</p>
+<pre style="font-size:22px;line-height:1.5">pista = montar_pista()
+distancias = []
+desvios = <span class="s">0</span>
+for trecho in pista:
+    d = random.randint(<span class="s">5</span>, <span class="s">100</span>)
+    distancias.append(d)
+    acao = decidir(trecho, d)
+    if acao == <span class="s">"desviar"</span>:
+        desvios = desvios + <span class="s">1</span>
+    print(<span class="s">f"{trecho} | {d} cm: {acao}"</span>)
+    time.sleep(<span class="s">0.5</span>)
+relatorio(pista, distancias, desvios)</pre></div>
+</div>
+<aside>Cerca de 35 minutos. Os imports e as funções ficam no início do arquivo; a parte principal, mostrada no slide, fica no fim. montar_pista: lista cores, pista = [], for i in range(n) com append(random.choice(cores)) e return pista. decidir: as regras da etapa 2 do encontro 4 com return em cada caso, começando por if obstaculo(d): return "desviar". relatorio: os print da etapa 3 do encontro 4, usando os parâmetros. Quem terminar pode acrescentar a bateria do desafio anterior usando bateria_baixa da Prática 1, com break. Pedir que enviem também os exercícios da Prática 1.</aside>
+</section>
+
+<!-- 10. Próximo encontro -->
+<section class="c">
+<div class="cab"><p class="k">Próximo encontro</p><h2>Do simulador ao robô</h2></div>
+<div class="linha">
+<div class="card"><h3>Ler um programa ev3dev</h3><p class="mono">from ev3dev2.motor import ...</p></div>
+<div class="card"><h3>Motores</h3><p class="mono">on_for_rotations(...)</p></div>
+<div class="card"><h3>Sensores</h3><p class="mono">distance_centimeters</p></div>
+</div>
+<p class="t">No encontro longo, a turma vai comparar o simulador com um programa escrito para o robô de verdade: as funções de hoje viram comandos de motores e leituras de sensores.</p>
+<p class="rodape"></p>
+<aside>Encerrar retomando o dia: valores padrão, argumentos nomeados, funções que usam funções, funções que devolvem True ou False e o simulador organizado em funções. Pedir que guardem o código do desafio, porque ele será usado no próximo encontro. Lembrar a turma de copiar o código antes de fechar o OnlineGDB.</aside>
+</section>
+
+</div>
+
+<div id="progresso"></div>
+<div id="notas"><strong>Notas do professor</strong><span id="texto-notas"></span></div>
+<div id="barra">
+  <button id="anterior" title="Slide anterior (←)">‹</button>
+  <span id="contador">1 / 10</span>
+  <button id="proximo" title="Próximo slide (→)">›</button>
+  <button id="botao-notas" title="Notas do professor (N)">Notas</button>
+  <button id="botao-tela" title="Tela cheia (F)">Tela cheia</button>
+</div>
+<button id="nav-toggle" type="button" title="Esconder/mostrar a barra (B)" aria-label="Esconder ou mostrar a barra de navegação">▴</button>
+
+<script>
+  const palco = document.getElementById('palco');
+  const slides = Array.from(document.querySelectorAll('#palco > section'));
+  const contador = document.getElementById('contador');
+  const progresso = document.getElementById('progresso');
+  const notas = document.getElementById('notas');
+  const textoNotas = document.getElementById('texto-notas');
+  let atual = 0;
+
+  // Rodapé padrão nos slides de conteúdo
+  document.querySelectorAll('p.rodape').forEach(p => {
+    p.textContent = 'Introdução à Programação em Python · Encontro 5';
+    p.style.cssText = 'position:absolute;left:128px;bottom:64px;width:1664px;font-size:24px;color:#6B7280';
+  });
+
+  function ajustarEscala() {
+    const escala = Math.min(window.innerWidth / 1920, window.innerHeight / 1080);
+    palco.style.transform = 'translate(-50%, -50%) scale(' + escala + ')';
+  }
+
+  function mostrar(indice) {
+    atual = Math.max(0, Math.min(slides.length - 1, indice));
+    slides.forEach((s, i) => s.classList.toggle('ativo', i === atual));
+    contador.textContent = (atual + 1) + ' / ' + slides.length;
+    progresso.style.width = ((atual + 1) / slides.length * 100) + '%';
+    const aside = slides[atual].querySelector('aside');
+    textoNotas.textContent = aside ? aside.textContent : '';
+    history.replaceState(null, '', '#' + (atual + 1));
+  }
+
+  // Barra de navegação: começa escondida; B ou o botão ▴/▾ alterna
+  const navToggle = document.getElementById('nav-toggle');
+  const chaveNav = 'python-encontro05-nav-on';
+  function alternarBarra() {
+    const off = document.body.classList.toggle('nav-off');
+    navToggle.textContent = off ? '▴' : '▾';
+    try { localStorage.setItem(chaveNav, off ? '' : '1'); } catch (err) {}
+  }
+  document.body.classList.add('nav-off');
+  try { if (localStorage.getItem(chaveNav)) alternarBarra(); } catch (err) {}
+  navToggle.addEventListener('click', alternarBarra);
+
+  function telaCheia() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen();
+    }
+  }
+
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'ArrowDown', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); mostrar(atual + 1); }
+    else if (['ArrowLeft', 'ArrowUp', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); mostrar(atual - 1); }
+    else if (e.key === 'Home') mostrar(0);
+    else if (e.key === 'End') mostrar(slides.length - 1);
+    else if (e.key === 'f' || e.key === 'F') telaCheia();
+    else if (e.key === 'n' || e.key === 'N') notas.classList.toggle('visivel');
+    else if (e.key === 'b' || e.key === 'B') alternarBarra();
+  });
+
+  // Clique na metade direita avança, na esquerda volta
+  palco.addEventListener('click', e => {
+    mostrar(e.clientX > window.innerWidth / 2 ? atual + 1 : atual - 1);
+  });
+
+  // Deslizar o dedo em telas sensíveis ao toque
+  let inicioX = null;
+  document.addEventListener('touchstart', e => { inicioX = e.touches[0].clientX; }, { passive: true });
+  document.addEventListener('touchend', e => {
+    if (inicioX === null) return;
+    const dx = e.changedTouches[0].clientX - inicioX;
+    if (Math.abs(dx) > 50) mostrar(dx < 0 ? atual + 1 : atual - 1);
+    inicioX = null;
+  });
+
+  document.getElementById('anterior').addEventListener('click', () => mostrar(atual - 1));
+  document.getElementById('proximo').addEventListener('click', () => mostrar(atual + 1));
+  document.getElementById('botao-notas').addEventListener('click', () => notas.classList.toggle('visivel'));
+  document.getElementById('botao-tela').addEventListener('click', telaCheia);
+  window.addEventListener('resize', ajustarEscala);
+
+  ajustarEscala();
+  const inicial = parseInt(location.hash.slice(1), 10);
+  mostrar(Number.isFinite(inicial) ? inicial - 1 : 0);
+</script>
+</body>
+</html>
